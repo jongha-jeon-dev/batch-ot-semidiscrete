@@ -1,0 +1,127 @@
+\begin{thebibliography}{10}
+
+\bibitem{bobkov1999}
+S.~G. Bobkov.
+\newblock Isoperimetric and analytic inequalities for log-concave probability
+  measures.
+\newblock {\em The Annals of Probability}, 27(4):1903--1921, 1999.
+
+\bibitem{boite2026}
+Samuel Bo{\"i}t{\'e}, Julie Delon, and Kimia Nadjahi.
+\newblock Expected batch optimal transport plans and consequences for flow
+  matching.
+\newblock arXiv preprint arXiv:2605.12174, 2026.
+
+\bibitem{chambolle2026reflow}
+Antonin Chambolle and Johannes Hertrich.
+\newblock Limit points of reflow with minibatch optimal transport.
+\newblock arXiv preprint arXiv:2608.07042, 2026.
+
+\bibitem{chen2026scaling}
+Peter Chen and Sergey Levine.
+\newblock Scaling online optimal transport minibatches for flow matching.
+\newblock arXiv preprint arXiv:2610.18838, 2026.
+
+\bibitem{cgm2013}
+Corinna Cortes, Spencer Greenberg, and Mehryar Mohri.
+\newblock Relative deviation learning bounds and generalization with unbounded
+  loss functions.
+\newblock {\em Annals of Mathematics and Artificial Intelligence},
+  85(1):45--70, 2019.
+
+\bibitem{delbarrio2024}
+Eustasio del Barrio, Alberto Gonz{\'a}lez-Sanz, and Jean-Michel Loubes.
+\newblock Central limit theorems for semi-discrete {W}asserstein distances.
+\newblock {\em Bernoulli}, 30(1):554--580, 2024.
+
+\bibitem{fatras2021}
+Kilian Fatras, Younes Zine, Szymon Majewski, R{\'e}mi Flamary, R{\'e}mi
+  Gribonval, and Nicolas Courty.
+\newblock Minibatch optimal transport distances; analysis and applications.
+\newblock arXiv preprint arXiv:2101.01792, 2021.
+
+\bibitem{fnt2012}
+Vincenzo Ferone, Carlo Nitsch, and Cristina Trombetti.
+\newblock A remark on optimal weighted {P}oincar{\'e} inequalities for convex
+  domains.
+\newblock {\em Rendiconti Lincei -- Matematica e Applicazioni}, 23(4):467--475,
+  2012.
+
+\bibitem{genans2025}
+Ferdinand Genans, Antoine Godichon-Baggioni, Fran{\c{c}}ois-Xavier Vialard, and
+  Olivier Wintenberger.
+\newblock Stochastic optimization in semi-discrete optimal transport:
+  Convergence analysis and minimax rate.
+\newblock In {\em Advances in Neural Information Processing Systems 38 (NeurIPS
+  2025)}, 2025.
+
+\bibitem{hoffman1952}
+Alan~J. Hoffman.
+\newblock On approximate solutions of systems of linear inequalities.
+\newblock {\em Journal of Research of the National Bureau of Standards},
+  49(4):263--265, 1952.
+
+\bibitem{kmt2019}
+Jun Kitagawa, Quentin M{\'e}rigot, and Boris Thibert.
+\newblock Convergence of a {N}ewton algorithm for semi-discrete optimal
+  transport.
+\newblock {\em Journal of the European Mathematical Society}, 21(9):2603--2651,
+  2019.
+
+\bibitem{lipman2023}
+Yaron Lipman, Ricky T.~Q. Chen, Heli Ben-Hamu, Maximilian Nickel, and Matt Le.
+\newblock Flow matching for generative modeling.
+\newblock In {\em International Conference on Learning Representations (ICLR)},
+  2023.
+
+\bibitem{peyre2018}
+R{\'e}mi Peyre.
+\newblock Comparison between {$W_2$} distance and {$\dot{H}^{-1}$} norm, and
+  localization of {W}asserstein distance.
+\newblock {\em ESAIM: Control, Optimisation and Calculus of Variations},
+  24(4):1489--1501, 2018.
+
+\bibitem{pooladian2023multisample}
+Aram-Alexandre Pooladian, Heli Ben-Hamu, Carles Domingo-Enrich, Brandon Amos,
+  Yaron Lipman, and Ricky T.~Q. Chen.
+\newblock Multisample flow matching: Straightening flows with minibatch
+  couplings.
+\newblock In {\em Proceedings of the 40th International Conference on Machine
+  Learning}, volume 202 of {\em Proceedings of Machine Learning Research},
+  pages 28100--28127. PMLR, 2023.
+
+\bibitem{pooladian2023entropic}
+Aram-Alexandre Pooladian, Vincent Divol, and Jonathan Niles-Weed.
+\newblock Minimax estimation of discontinuous optimal transport maps: The
+  semi-discrete case.
+\newblock In {\em Proceedings of the 40th International Conference on Machine
+  Learning}, volume 202 of {\em Proceedings of Machine Learning Research},
+  pages 28128--28150. PMLR, 2023.
+
+\bibitem{sadhu2024}
+Ritwik Sadhu, Ziv Goldfeld, and Kengo Kato.
+\newblock Stability and statistical inference for semidiscrete optimal
+  transport maps.
+\newblock {\em The Annals of Applied Probability}, 34(6):5694--5736, 2024.
+
+\bibitem{santambrogio2015}
+Filippo Santambrogio.
+\newblock {\em Optimal Transport for Applied Mathematicians: Calculus of
+  Variations, {PDE}s, and Modeling}, volume~87 of {\em Progress in Nonlinear
+  Differential Equations and Their Applications}.
+\newblock Birkh{\"a}user, Cham, 2015.
+
+\bibitem{tong2024}
+Alexander Tong, Kilian Fatras, Nikolay Malkin, Guillaume Huguet, Yanlei Zhang,
+  Jarrid Rector-Brooks, Guy Wolf, and Yoshua Bengio.
+\newblock Improving and generalizing flow-based generative models with
+  minibatch optimal transport.
+\newblock {\em Transactions on Machine Learning Research}, 2024.
+
+\bibitem{villani2009}
+C{\'e}dric Villani.
+\newblock {\em Optimal Transport: Old and New}, volume 338 of {\em Grundlehren
+  der mathematischen Wissenschaften}.
+\newblock Springer, Berlin, Heidelberg, 2009.
+
+\end{thebibliography}

@@ -1,0 +1,649 @@
+\documentclass[11pt]{article}
+\usepackage[a4paper,margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools,booktabs,enumitem,graphicx,tikz}
+\usetikzlibrary{positioning,calc}
+\usepackage[colorlinks,citecolor=blue,linkcolor=blue]{hyperref}
+\hypersetup{pdftitle={Sharp error asymptotics for expected batch optimal transport plans: the semidiscrete case},pdfauthor={Jongha Jeon}}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{assumption}{Assumption}
+\renewcommand{\theassumption}{A\arabic{assumption}}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\E}{\mathbb{E}}
+\renewcommand{\P}{\mathbb{P}}
+\newcommand{\1}{\mathbf{1}}
+\newcommand{\dist}{\operatorname{dist}}
+\newcommand{\diam}{\operatorname{diam}}
+\newcommand{\pibar}{\bar\pi_k}
+\newcommand{\pistar}{\pi^\star}
+\newcommand{\gh}{\hat g}
+\newcommand{\dhat}{\hat\delta}
+\newcommand{\Hm}{\dot H^{-1}}
+\newcommand{\rhoup}{\bar\rho}
+\newcommand{\rholo}{\underline{\rho}}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\nn}{\mathbf{n}}
+\newcommand{\tp}{\tilde p}
+\newcommand{\rk}{r_k}
+\newcommand{\rthree}{r_{3,k}}
+\newcommand{\cstar}{c_\star}
+\newcommand{\cf}{c_{\mathrm f}}
+\newcommand{\CHof}{C_{\mathrm{Hof}}}
+\newcommand{\Cst}{C_{\mathrm{st}}}
+\newcommand{\Cfib}{C_{\mathrm{fib}}}
+\newcommand{\Ctube}{C_{\mathrm{tube}}}
+\newcommand{\Fib}{\operatorname{Fib}}
+\newcommand{\src}{\mathrm{src}}
+\newcommand{\ball}{\mathbb{B}}
+\newcommand{\Cpr}{C_{\mathrm{pr}}}
+
+\title{Sharp error asymptotics for expected batch\\ optimal transport plans: the semidiscrete case}
+\author{Jongha Jeon\thanks{Hana Institute of Technology, Hana TI, 127 Teheran-ro, Gangnam-gu, Seoul 06133, Republic of Korea. Email: \texttt{jongha.jeon@hanafn.com}}}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Minibatch optimal transport couples $k$ source samples with $k$ target samples by solving a small assignment problem, and it is widely used to build couplings for flow matching. However, the expected batch plan $\pibar$ differs from the population optimal plan $\pistar$, and the available bounds on this error are compatible with any rate of decay of the squared Wasserstein distance between $k^{-2}$ and $k^{-1/2}$. In this paper, we consider a smooth log-concave source on $\R^d$ satisfying an integrability condition (Gaussians included) and a finitely supported target, and we determine the exact asymptotic behaviour of the error:
+\[
+  k^{3/2}\, W_2^2(\pibar,\pistar)\;\longrightarrow\;\frac{4}{3\sqrt{\pi}}\,\Lambda ,
+\]
+where $\Lambda$ is an explicit functional of the Laguerre cells of $\pistar$, the source density on their faces, and the covariance of the batch dual weights. It turns out that the dimension enters only through $\Lambda$. The limit also has a practical consequence: drawing the target points of each batch (its labels) in exact proportions (stratification), rather than independently, multiplies the constant by $2^{-3/2}$. We also show that the natural ``mislabelled mass times squared distance'' functional asymptotically underestimates the error by a factor of exactly $\sqrt2$. The proof combines a stability estimate for batch dual weights under replacement of one sample, a cancellation of their bias obtained from the exact marginal constraint, a Kantorovich dual certificate that depends only on the coordinate normal to the cell faces, and a multiscale Poincar\'e argument near the junctions of cells.
+\end{abstract}
+
+
+\section{Introduction}
+
+Let $\mu$ be a probability measure on $\R^d$ and $\nu$ a probability measure on a target space. Flow matching \cite{lipman2023} learns a velocity field that transports $\mu$ to $\nu$ from a coupling of the two measures. It is known that using the optimal transport plan as the coupling produces straighter trajectories and cheaper sampling. However, the population plan is not available in practice. The standard remedy \cite{tong2024,pooladian2023multisample} draws $k$ points from each measure, solves the discrete optimal transport problem between the two empirical measures, and uses the resulting pairs. Averaged over batches, this defines the \emph{expected batch plan} $\pibar$, which has the right marginals but is not optimal.
+
+The question we address is how fast $\pibar$ approaches the population optimal plan $\pistar$ as the batch size $k$ grows. Recently, Bo\"{\i}t\'e, Delon and Nadjahi \cite{boite2026} studied $\pibar$ and its consequences for flow matching. For a Gaussian source and a finitely supported target, they showed that the batch cost has bias $O(k^{-1})$ and that $W_2^2(\pibar,\pistar)=O(k^{-1/2})$. Their general lower bound in terms of the cost bias is then of order at most $k^{-2}$. This implies that the available bounds are compatible with any decay between $k^{-2}$ and $k^{-1/2}$, and no claim of sharpness is made in \cite{boite2026}. Not to mention, their one-dimensional bound $W_2^2(\pibar,\pistar)\le L^2/(3(k+1))$ requires an $L$-Lipschitz quantile function, which fails in the present case. Later work on minibatch couplings for flow matching gives limit statements as $k\to\infty$ and an upper bound that is nonincreasing in $k$ \cite{chen2026scaling}, or a structural property of the limit points of reflow at a fixed batch size \cite{chambolle2026reflow}, but no rate in $k$. In addition, the earlier analysis of minibatch transport \cite{fatras2021} gives deviation bounds around the expected minibatch quantities in the number of data points and the number of batches, at a fixed batch size.
+
+In this paper, we consider the semidiscrete case: $\mu$ has a smooth log-concave density on $\R^d$ that satisfies an integrability condition (Assumptions~\ref{ass:lc} and~\ref{ass:env}; Gaussians are included), and $\nu=\sum_{j=1}^M\nu_j\delta_{y_j}$. Then $\pistar$ sends each Laguerre cell $L_j$ of a power diagram to the atom $y_j$. We call the index $j$ of the atom assigned to a source point its \emph{label}; a point of $L_j$ to which a batch assigns another atom is \emph{mislabelled}.
+
+The main result of this paper (Theorem~\ref{thm:main}) is that $k^{3/2}W_2^2(\pibar,\pistar)\to C_U=\tfrac{4}{3\sqrt\pi}\Lambda$ in every dimension, with $\Lambda$ explicit. The exponent $3/2$ lies strictly between the exponents $1/2$ and $2$ of the available bounds. It turns out that the limit depends on the label sampling scheme only through a covariance matrix. Fixing the number of batch labels of each type to its exact proportion (stratified labels) halves this covariance and multiplies $C_U$ by $2^{-3/2}\approx0.354$ (Corollary~\ref{cor:strat}). We also show that the mislabelling functional is not tight: the lower bound obtained by charging each mislabelled point its squared distance to the correct cell, multiplied by $k^{3/2}$, converges to $C_L=C_U/\sqrt2$ (Theorem~\ref{thm:lb}). On the other hand, couplings of $\pibar$ and $\pistar$ that move no mass between atoms (label-preserving couplings) attain the optimal cost up to a factor $1+o(1)$ (Proposition~\ref{prop:labels}).
+
+The proof also gives two results on the batch dual weights. First, replacing one sample of the batch moves the dual weights by $O(\log k/k)$ (Lemmas~\ref{lem:stab} and~\ref{lem:sand}). As a consequence, the averaged plan sees, near each face, a rigidly translated half-space, up to that error. Second, the mean of the weight fluctuation is $O(\log k/k)$, not $O(k^{-1/2})$ (Lemma~\ref{lem:bias}). This cancellation of the bias follows from the exact marginal constraint of $\pibar$.
+
+Let us explain the mechanism behind the rate. A batch solves an assignment problem whose solution is again a power diagram, with random dual weights $\gh$ (the values of an optimal dual potential at the atoms). These weights fluctuate around the population weights $g^\star$ at scale $k^{-1/2}$, so each face of each cell is translated along its normal by a random amount $D$ of order $k^{-1/2}$. Points within distance $|D|$ of a face are mislabelled. This is a mass of order $k^{-1/2}$ that has to be moved a distance of order $k^{-1/2}$, hence a cost of order $k^{-3/2}$. In fact, the same boundary-layer picture appears in the limit theory of \cite{sadhu2024} for the empirical semidiscrete transport map, whose squared $L^2$ risk is of order $n^{-1/2}$; this rate is minimax optimal \cite{pooladian2023entropic}. On the other hand, what is specific to the expected plan is that averaging over batches turns the indicator of a randomly shifted half-space into a smooth profile, and that the comparison is made in the Wasserstein distance on the product space, where mass can be rearranged in the source variable. Figure~\ref{fig:concept} illustrates the picture.
+
+\begin{figure}[t]\centering
+\includegraphics[width=\linewidth]{figs/fig_concept.pdf}
+\caption{The boundary layer. (a), (b): cell boundaries of $\pistar$ (black) and of $40$ simulated batches (blue) for $\mu=N(0,I_2)$, three atoms on the unit circle with equal weights, and i.i.d.\ labels. The batch boundaries fluctuate at scale $k^{-1/2}$. (c): the limiting profile $\P(s_FZ>\sqrt k\,z)$, $Z\sim N(0,1)$, of the probability that a point at signed distance $z$ from a face receives the label of the cell on the side $z<0$, in the same configuration ($k=64,256,1024$; $s_F=1.93$), and the indicator used by $\pistar$ (dashed). The mass between a profile and the indicator is of order $k^{-1/2}$ and has to be moved a distance of order $k^{-1/2}$.}
+\label{fig:concept}
+\end{figure}
+
+However, two points make the heuristic delicate. First, if the mean displacement $\E D$ were of order $k^{-1/2}$, each fibre normal to a face would carry a net mass imbalance of that order and the cost would be of order $k^{-1}$. We show $\E D=O(\log k/k)$ by combining the exact marginal constraint $\int p_j\,d\mu=\nu_j$ with a stability estimate for the dual weights (Lemmas~\ref{lem:stab} and~\ref{lem:bias}). Second, a matching lower bound must exclude cheaper rearrangements along the faces. We do this with a dual certificate whose potentials depend only on the normal coordinate (Section~\ref{sec:lower}).
+
+Central limit theorems for semidiscrete dual potentials are due to \cite{delbarrio2024} for compactly supported sources and to \cite{sadhu2024} under assumptions that include the Gaussian case. Both sample only the discrete side for the potentials; \cite{delbarrio2024} also treat the transport cost with the continuous side, or both sides, sampled. Stochastic gradient methods that sample the continuous side estimate the semidiscrete transport map at the minimax rate $n^{-1/2}$ in the number $n$ of samples, also for sources without compact support \cite{genans2025}. Note that the differentiability of the cell-mass map is proved in Lemma~\ref{lem:pop}(a); the formula for its derivative is given in \cite{sadhu2024}, and the regularity theory goes back to \cite{kmt2019} in the compact case. In the present work, the continuous side is sampled as well, and in the i.i.d.\ scheme so are the labels. The corresponding central limit theorem follows from an elementary linearisation. In this regard, the ingredients that the argument needs beyond it are the stability estimate and the cancellation of the bias listed above. The comparison between $W_2$ and the weighted $\Hm$ norm is due to \cite{peyre2018}. General background on optimal transport can be found in \cite{villani2009,santambrogio2015}.
+
+This paper is organised as follows. In Section~\ref{sec:results}, we introduce the notation and the assumptions and state the main results. In Section~\ref{sec:weights}, we study the batch dual weights. The lower bound is proved in Section~\ref{sec:lower}, the upper bound in Section~\ref{sec:upper}, and the remaining statements in Section~\ref{sec:rest}. The main dependencies of the proof are shown in Figure~\ref{fig:flow}. In Section~\ref{sec:num}, we compare the predicted constants with simulations. Finally, Section~\ref{sec:disc} concludes the paper with the implications and the limitations of the results.
+
+\begin{figure}[t]\centering
+\begin{tikzpicture}[>=stealth,
+  box/.style={draw, rounded corners=2pt, align=center, inner sep=4pt, font=\footnotesize},
+  res/.style={box, line width=0.9pt}]
+\node[box] (pop) {Population map\\Lemma~\ref{lem:pop}};
+\node[box, left=7mm of pop] (geo) {Geometry of the cells\\Lemma~\ref{lem:geo}};
+\node[box, right=7mm of pop] (conc) {Concentration\\Lemma~\ref{lem:conc}};
+\node[box, below=7mm of pop] (stab) {Stability under replacement\\of one sample, Lemma~\ref{lem:stab}};
+\node[box, below=5mm of stab] (sand) {Two-sided bounds for $p_j$\\Lemma~\ref{lem:sand}};
+\node[box, below=5mm of sand] (bias) {Central limit theorem;\\bias $O(\log k/k)$, Lemma~\ref{lem:bias}};
+\node[box, below=9mm of bias, xshift=-36mm] (cert) {Dual certificate in the\\normal coordinate, Lemma~\ref{lem:1d}};
+\node[box, below=9mm of bias, xshift=36mm] (up) {Fibre rearrangement and\\multiscale Poincar\'e\\estimate, Lemmas~\ref{lem:fibre}--\ref{lem:piece}};
+\node[res, below=16mm of cert] (ta) {Theorem~\ref{thm:main}(a)\\$\liminf k^{3/2}W_2^2\ge C_U$};
+\node[res] (tb) at (up |- ta) {Theorem~\ref{thm:main}(b)\\$\limsup k^{3/2}W_2^2\le C_U$};
+\node[res] (cor) at ($(ta)!0.5!(tb)$) {Corollary~\ref{cor:strat}\\Proposition~\ref{prop:labels}};
+\node[res] (lb) at (cor |- cert) {Theorem~\ref{thm:lb}\\$k^{3/2}\mathrm{LB}_k\to C_L$};
+\draw[->] (geo.south) -- (stab.north west);
+\draw[->] (pop) -- (stab);
+\draw[->] (conc.south) -- (stab.north east);
+\draw[->] (stab) -- (sand);
+\draw[->] (sand) -- (bias);
+\draw[->] (bias.south west) -- (cert.north);
+\draw[->] (bias.south east) -- (up.north);
+\draw[->] (bias) -- (lb);
+\draw[->] (cert) -- (ta);
+\draw[->] (up) -- (tb);
+\draw[->] (ta) -- (cor);
+\draw[->] (tb) -- (cor);
+\end{tikzpicture}
+\caption{Structure of the proof. Section~\ref{sec:weights} (top) controls the batch dual weights; the lower bound (left, Section~\ref{sec:lower}) and the upper bound (right, Section~\ref{sec:upper}) use them through Lemmas~\ref{lem:sand} and~\ref{lem:bias}. Only the main dependencies are drawn.}
+\label{fig:flow}
+\end{figure}
+
+\section{Preliminaries and main results}\label{sec:results}
+
+\subsection{Preliminaries}
+\paragraph{Cells.}
+Let $\mu$ have density $\rho$ on $\R^d$, let $y_1,\dots,y_M\in\R^d$ be distinct, $\nu_j>0$ with $\sum_j\nu_j=1$, and let the cost be $|x-y|^2$. Put $\eta=\min_{j\ne l}|y_j-y_l|$. We write $\1=(1,\dots,1)\in\R^M$, $\1^\perp$ for its orthogonal complement, and $e_1,\dots,e_M$ for the standard basis of $\R^M$. For $g\in\R^M$ define the Laguerre cells
+\[
+  L_j(g)=\{x:\ |x-y_j|^2-g_j\le|x-y_l|^2-g_l\ \ \forall l\},\qquad m(g)=\bigl(\mu(L_j(g))\bigr)_{j\le M}.
+\]
+The cells depend only on the projection of $g$ onto $\1^\perp$. We write $L(g)=(L_j(g))_{j\le M}$ for the vector of cells and $\varsigma(L(g))=(\varsigma(L_j(g)))_{j\le M}$ for a measure $\varsigma$, so that $m(g)=\mu(L(g))$. Let $g^\star\in\1^\perp$ be the unique solution of $m(g^\star)=\nu$, $L_j=L_j(g^\star)$, and $\pistar=(\mathrm{id},T)_\#\mu$ with $T=y_j$ on $L_j$.
+
+\paragraph{Hyperplanes, faces and junctions.}
+For $j\ne l$ let $\Pi_{jl}=\{x:|x-y_j|^2-g^\star_j=|x-y_l|^2-g^\star_l\}$, let $\nn_{jl}=(y_l-y_j)/|y_l-y_j|$ be its unit normal, and let $z_{jl}(x)$ be the signed distance from $x$ to $\Pi_{jl}$, positive on the side of $y_l$. For $g\in\R^M$ let
+\[
+  D_{jl}(g)=\frac{(g_j-g_l)-(g^\star_j-g^\star_l)}{2|y_j-y_l|},
+\]
+so that the hyperplane separating the labels $j$ and $l$ for the weights $g$ is $\Pi_{jl}$ translated by $D_{jl}(g)$ in the direction $\nn_{jl}$, and
+\begin{equation}\label{eq:halfspaces}
+  L_j(g)=\bigcap_{l\ne j}\{x:\ z_{jl}(x)\le D_{jl}(g)\}.
+\end{equation}
+These objects are defined for all pairs $j\ne l$. A \emph{face} is a set $F_{jl}=L_j\cap L_l$ of positive $(d-1)$-dimensional measure; not every pair has a face. For a face $F=F_{jl}$ of $L_j$ we write $\nn_F=\nn_{jl}$ (the unit normal pointing out of $L_j$), $z_F=z_{jl}$, $D_F(g)=D_{jl}(g)$, and $\sigma_F$ for the orthogonal projection onto $\Pi_{jl}$. Points of a face are denoted by $\sigma$, and $d\sigma$ is the $(d-1)$-dimensional Hausdorff measure on it. The symbol $\partial F$ always means the relative boundary of $F$ in its hyperplane; if $\partial F=\emptyset$ (which happens for $M=2$ or $d=1$) we set $\dist(\sigma,\partial F)=\infty$. The \emph{junction} $J_j$ is the union of the relative boundaries of the faces of $L_j$; it is a finite union of polyhedral pieces of dimension $d-2$. We denote by $J_j^{(3)}$ its $(d-3)$-skeleton (empty if $d\le2$).
+
+\paragraph{Batches.}
+A batch $B$ consists of i.i.d.\ points $X_1,\dots,X_k$ with law $\mu$ and of $k$ target points, the \emph{labels}, which enter only through the label counts $n=(n_1,\dots,n_M)$, where $n_j$ is the number of labels equal to $y_j$; the counts are independent of the $X_i$ and satisfy $\sum_jn_j=k$. We consider two schemes.
+\begin{itemize}[leftmargin=*]
+\item \emph{I.i.d.\ labels}: $n\sim\mathrm{Multinomial}(k,\nu)$; this is the scheme of \cite{boite2026}. Set $\Sigma_{\mathrm{lab}}=\Sigma_\nu:=\operatorname{diag}(\nu)-\nu\nu^\top$.
+\item \emph{Stratified labels}: $k\nu\in\mathbb{Z}^M$ and $n=k\nu$. Set $\Sigma_{\mathrm{lab}}=0$. This scheme requires $\nu$ to be rational, and all limits $k\to\infty$ for stratified labels are taken along the integers $k$ with $k\nu\in\mathbb{Z}^M$.
+\end{itemize}
+Let $\tau=\tau^B:\{1,\dots,k\}\to\{1,\dots,M\}$ be the optimal assignment of the points to labels with capacities $n$ (unique almost surely up to permutations within a label). The expected batch plan is $\pibar=\operatorname{Law}(X_\iota,y_{\tau(\iota)})$ with $\iota$ uniform on $\{1,\dots,k\}$ and independent of $B$. For a point $x\in\R^d$ let $B^x$ be the batch $B$ with $X_1$ replaced by $x$; its optimal assignment $\tau^{B^x}$ is again almost surely unique. Define, for every $x$,
+\begin{equation}\label{eq:pj}
+  p_j(x):=\P\bigl(\tau^{B^x}(1)=j\bigr),\qquad\text{so that}\qquad \pibar(dx,\{y_j\})=p_j(x)\,\mu(dx)
+\end{equation}
+by exchangeability. Moreover $\sum_jp_j=1$ and $\int p_j\,d\mu=\nu_j$. Thus $\pibar$ is a coupling of $\mu$ and $\nu$. We write $\alpha_j=p_j\mu$ and $\beta_j=\1_{L_j}\mu$; both have mass $\nu_j$. Throughout, $W_2$ denotes the quadratic Wasserstein distance between positive measures of equal mass; for the plans $\pibar$ and $\pistar$ it is taken on $\R^d\times\R^d$ with the cost $|x-x'|^2+|y-y'|^2$.
+
+\paragraph{Conventions.}
+The letters $C$ and $c$ denote positive constants that may change from line to line. They do not depend on $k$, on the point $x$ or on the base point $\sigma$. Constants with a name ($\CHof$, $c_H$, $t_0$, $\Cst$, $\dots$) keep their value. The letter $Z$ always denotes a standard normal random variable. We write $\ball(x,t)$ for the closed ball of centre $x$ and radius $t$ and $\ball(E,t)$ for the closed $t$-neighbourhood of a set $E$; the letter $B$ is reserved for batches.
+
+\begin{assumption}\label{ass:lc}
+$\rho=e^{-V}>0$ with $V$ convex and $C^1$.
+\end{assumption}
+\begin{assumption}\label{ass:env}
+Let $\rhoup(x)=\sup_{|u|\le1}(\rho+|\nabla\rho|)(x+u)$ and $\rholo(x)=\inf_{|u|\le1}\rho(x+u)$. For every affine subspace $P$ of dimension $d-1$, $d-2$ or $d-3$ (when nonnegative), the integral $\int_P(1+|x|^2)\,\rhoup^3/\rholo^2\,d\mathcal H^{\dim P}$ is finite, uniformly in $P$.
+\end{assumption}
+Since $\rhoup\ge\rholo$, also $\int_P\rhoup$ and $\int_P\rhoup^2/\rholo$ are finite, uniformly in $P$. Every nondegenerate Gaussian density satisfies both assumptions. Densities with bounded support and densities that are not $C^1$ are excluded. No condition is imposed on the atoms; in particular, degenerate vertices of the power diagram are allowed.
+
+\subsection{Main results}
+Let $H=Dm(g^\star)$. It is the weighted graph Laplacian with off-diagonal entries $-w_{jl}$, $w_{jl}=\int_{F_{jl}}\rho\,d\sigma/(2|y_j-y_l|)$ (and $w_{jl}=0$ if the pair has no face), and it is positive definite on $\1^\perp$ (Lemma~\ref{lem:pop}(a); see also \cite{sadhu2024}). Let $H^{+}$ be its Moore--Penrose inverse. Define
+\[
+  \Gamma=H^{+}(\Sigma_\nu+\Sigma_{\mathrm{lab}})H^{+},\qquad
+  s_F^2=\frac{(e_j-e_l)^\top\Gamma(e_j-e_l)}{4|y_j-y_l|^2}\quad(F=F_{jl}),\qquad
+  \Lambda=\sum_{F}s_F^3\int_F\rho\,d\sigma,
+\]
+the sum running over faces, each counted once, and
+\[
+  C_U=\frac{4}{3\sqrt\pi}\,\Lambda,\qquad C_L=\frac{4}{3\sqrt{2\pi}}\,\Lambda=\frac{C_U}{\sqrt2}.
+\]
+The matrix $\Gamma$ is positive definite on $\1^\perp$ in both schemes, so $s_F>0$ and $C_U>0$.
+
+\begin{theorem}\label{thm:main}
+Under Assumptions~\ref{ass:lc} and~\ref{ass:env}, for i.i.d.\ or stratified labels and every $d\ge1$, $M\ge2$:
+\begin{enumerate}[label=(\alph*)]
+\item $\liminf_{k\to\infty}k^{3/2}\,W_2^2(\pibar,\pistar)\ge C_U$;
+\item $\limsup_{k\to\infty}k^{3/2}\,W_2^2(\pibar,\pistar)\le C_U$.
+\end{enumerate}
+For stratified labels the limits are taken along $k$ with $k\nu\in\mathbb{Z}^M$.
+\end{theorem}
+
+\begin{corollary}[Stratification]\label{cor:strat}
+Passing from i.i.d.\ to stratified labels (with $k\nu\in\mathbb{Z}^M$) replaces $\Gamma$ by $\Gamma/2$ and therefore multiplies $C_U$ and $C_L$ by $2^{-3/2}$.
+\end{corollary}
+
+\begin{theorem}\label{thm:lb}
+Under the assumptions of Theorem~\ref{thm:main}, let
+\[
+  \mathrm{LB}_k=\int\sum_jp_j(x)\min\{\dist(x,L_j)^2,\eta^2\}\,\mu(dx).
+\]
+Then $\mathrm{LB}_k\le W_2^2(\pibar,\pistar)$ for every $k$, and $k^{3/2}\,\mathrm{LB}_k\to C_L$.
+\end{theorem}
+
+\begin{proposition}\label{prop:labels}
+Under the assumptions of Theorem~\ref{thm:main}, $\sum_jW_2^2(\alpha_j,\beta_j)\big/W_2^2(\pibar,\pistar)\to1$ as $k\to\infty$.
+\end{proposition}
+
+\begin{remark}[The constants]
+On a line normal to a face $F$, the boundary seen by the averaged plan is located at $s_FZ/\sqrt k$. Let $\phi$ and $\Phi$ be the standard normal density and distribution function, and $\bar\Phi=1-\Phi$. The cost of the one-dimensional monotone rearrangement of the profile $\P(s_FZ>\zeta)$ onto $\1\{\zeta\le0\}$ is $\cstar s_F^3$ with
+\[
+  \cstar=\int\Phi(t)\bigl(\phi(t)-t\bar\Phi(t)\bigr)^2dt=\frac{2}{3\sqrt\pi},
+\]
+and each face is counted for both adjacent labels, which gives $C_U=2\cstar\Lambda$. The functional $\mathrm{LB}_k$ leads instead to $\E[Z_+^3]/3=2/(3\sqrt{2\pi})$.
+\end{remark}
+
+\section{Fluctuations of the batch dual weights}\label{sec:weights}
+\paragraph{Notation.}
+The dual of the batch problem is
+\[
+  \max_{g\in\1^\perp}\Bigl\{\sum_jn_jg_j+\sum_{i\le k}\min_j\bigl(|X_i-y_j|^2-g_j\bigr)\Bigr\}.
+\]
+Its set of maximisers is nonempty, closed and convex, and $\gh=\gh^B$ denotes its element of least norm, which is a measurable function of $B$. We put $\dhat=\gh^B-g^\star$. The empirical measure of $X_1,\dots,X_k$ is $\mu_k$; the empirical measure of $B^x$ differs from it by at most $1/k$ on every set. We write $m_k(g)=\mu_k(L(g))$. Furthermore, $\eps_k=\Cst\log k/k$, where $\Cst$ is the constant given by Lemma~\ref{lem:stab}, and $R_k=A_R\sqrt{\log k/k}$, where $A_R$ is chosen large depending on the exponent $A$ of the error terms $k^{-A}$ below.
+
+\begin{lemma}[Geometry]\label{lem:geo}
+The cells have the following properties.
+\begin{enumerate}[label=(\alph*)]
+\item $\mu(L_j(g)\,\triangle\,L_j(g'))\le C|g-g'|$ for $g,g'\in\R^M$.
+\item If $g,g'\in\R^M$ and $|g-g'|_\infty\le\eps$ then $L_j(g-3\eps e_j)\subset\operatorname{int}L_j(g')\subset L_j(g')\subset L_j(g+2\eps e_j)$.
+\item There are constants $\CHof>0$ and $c_H\in(0,1]$ with $\dist(x,L_j)\le\CHof\max_lz_{jl}(x)_+$ for all $x$, and $-z_{ji}(\sigma)\ge c_H\min\{\dist(\sigma,\partial F_{jl}),1\}$ for every face $F_{jl}$, every $\sigma\in F_{jl}$ and every $i\notin\{j,l\}$.
+\item There are $t_0>0$ and $\Cpr$ such that $\Cpr|\delta|\le1$ for $|\delta|\le t_0$ and the following holds for $\delta\in\R^M$ with $|\delta|\le t_0$. Write $D_{jl}=D_{jl}(g^\star+\delta)$ and call the sets $\{\sigma+z\nn_{jl}:\sigma\in F_{jl},\ 0<z\le D_{jl}\}$, for the faces $F_{jl}$ of $L_j$ with $D_{jl}>0$, the \emph{prisms}. Then $L_j(g^\star+\delta)\setminus L_j$ and the union of the prisms differ only inside the tube $\{\dist(\cdot,J_j)\le\Cpr|\delta|\}$, and outside this tube the prisms of different faces are disjoint. The same holds for $L_j\setminus L_j(g^\star+\delta)$ with the prisms $\{\sigma+z\nn_{jl}:\sigma\in F_{jl},\ D_{jl}\le z<0\}$ of the faces with $D_{jl}<0$.
+\end{enumerate}
+We put $t_1=t_0/(\sqrt2\eta)$, so that $|D_{jl}(g^\star+\delta)|\le t_1$ for $|\delta|\le t_0$, and we take $t_0$ so small that $t_1\le1/2$.
+\end{lemma}
+\begin{proof}
+By \eqref{eq:halfspaces}, $L_j(g)$ is the intersection of the half-spaces $\{z_{jl}\le D_{jl}(g)\}$ over all $l\ne j$. Part~(a) follows since one-dimensional marginals of a log-concave density are bounded, and part~(b) follows from the definition.
+
+(c) The first inequality is Hoffman's bound (the theorem of \cite{hoffman1952}, with the Euclidean norm on $\R^d$ and the maximum norm on the residuals of the inequalities $z_{jl}\le0$). For the second, if $\Pi_{ji}\cap F_{jl}=\emptyset$ the two polyhedra are at positive distance, which accounts for the minimum with $1$. The inclusion $\Pi_{ji}\supset F_{jl}$ is impossible, since then one of the cells $L_j,L_l,L_i$ would lie in a hyperplane, contradicting $\nu_j,\nu_l,\nu_i>0$. In the remaining case $\Pi_{ji}$ meets $F_{jl}$ in a proper face of $F_{jl}$, which lies in $\partial F_{jl}$, and Hoffman's bound, applied to the consistent system of linear inequalities that defines $\Pi_{ji}\cap F_{jl}$, of which $\sigma$ violates only $-z_{ji}\le0$, gives $\dist(\sigma,\partial F_{jl})\le\dist(\sigma,\Pi_{ji}\cap F_{jl})\le C|z_{ji}(\sigma)|$. Decreasing $c_H$ we may assume $c_H\le1$.
+
+(d) We have $|D_{jl}|\le|\delta|/(\sqrt2\eta)$; take $t_0$ so small that $\Cpr|\delta|\le1$ for the constant $\Cpr$ chosen below. Let $C_1$ be a constant, and let $x=\sigma+z\nn_{jl}$ with $\sigma\in F_{jl}$, $\dist(\sigma,\partial F_{jl})\ge C_1|\delta|$ and $0<z\le D_{jl}$. By (c), $z_{ji}(x)\le-c_HC_1|\delta|+|z|<\min\{0,D_{ji}\}$ for $i\notin\{j,l\}$ if $C_1$ is large. Hence $x\in L_j(g^\star+\delta)\setminus L_j$, and $x$ lies in no other prism. Prism points whose base point is within $C_1|\delta|$ of $\partial F_{jl}$ lie in the tube. Conversely let $x\in L_j(g^\star+\delta)\setminus L_j$ and let $y$ be the point of $L_j$ nearest to $x$; by (c), $|x-y|\le\CHof\max_lD_{jl}\le C'|\delta|$. If $y\in J_j$, or $y$ lies in the relative interior of a face $F_{ji}$ with $\dist(y,\partial F_{ji})\le C_1|\delta|$, then $\dist(x,J_j)\le(C_1+C')|\delta|$. Otherwise $x=y+z\nn_{ji}$ with $0<z=z_{ji}(x)\le D_{ji}$, a point of the prism of $F_{ji}$. The statement holds with $\Cpr=C_1+C'$. The case of $L_j\setminus L_j(g^\star+\delta)$ is the same, with one change: here $y$ is the point of $\partial L_j$ nearest to $x$, $|x-y|\le\max_l|D_{jl}|$, and by (c) the only violated constraint at $x$ is the one of the face containing $y$.
+\end{proof}
+
+Write $\rhoup_{t_1}(x)=\sup_{|u|\le t_1}(\rho+|\nabla\rho|)(x+u)\le\rhoup(x)$.
+
+\begin{lemma}[Population map]\label{lem:pop}
+The map $m$ has the following properties, after decreasing $t_0$ if necessary.
+\begin{enumerate}[label=(\alph*)]
+\item For $g$ near $g^\star$ and $j\ne l$ put
+$w_{jl}(g)=\int_{L_j(g)\cap L_l(g)}\rho\,d\mathcal H^{d-1}\big/(2|y_j-y_l|)$. The map $m$ is $C^1$ in a
+neighbourhood of $g^\star$, with $\partial m_j/\partial g_l=-w_{jl}$ for $l\ne j$ and
+$\partial m_j/\partial g_j=\sum_{l\ne j}w_{jl}$; in particular $Dm(g^\star)=H$. Moreover $H$ is positive
+definite on $\1^\perp$, and there is $\lambda>0$ with $\langle m(g)-m(g'),g-g'\rangle\ge\lambda|g-g'|^2$ for
+$g,g'\in\1^\perp$ in the ball of radius $t_0$ around $g^\star$. (The formula for the derivative is in
+\cite{sadhu2024}.)
+\item $|m(g)-\nu|\ge\lambda\min\{|g-g^\star|,t_0\}$ for all $g\in\1^\perp$.
+\item (Localised second-order expansion.) Let $U$ be measurable, $z_0\in(0,1]$, and suppose that
+\[
+  \int_F\bigl|\1_U(\sigma+z\nn_F)-\1_U(\sigma)\bigr|\,\rhoup_{t_1}(\sigma)\,d\sigma\le P_U|z|
+\]
+for all faces $F$ of $L_j$ and $|z|\le z_0$, and that $\mu(U\cap\{\dist(\cdot,J_j)\le t\})\le\Theta_Ut^2$ for $t\le1$. Then for $\delta\in\R^M$ with $|\delta|\le t_0$ and $|\delta|/(\sqrt2\eta)\le z_0$,
+\begin{multline*}
+  \Bigl|\mu(U\cap L_j(g^\star+\delta))-\mu(U\cap L_j)-\sum_lD_{jl}(g^\star+\delta)\int_{F_{jl}\cap U}\rho\,d\sigma\Bigr|\\
+  \le C\Bigl(P_U+\int_{\partial L_j\cap U}\rhoup_{t_1}\,d\sigma+\Theta_U\Bigr)|\delta|^2 ,
+\end{multline*}
+the sum running over the faces of $L_j$. In particular $|m(g^\star+\delta)-\nu-H\delta|\le C|\delta|^2$ for $|\delta|\le t_0$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+(a) By Lemma~\ref{lem:geo}(a) the map $m$ is continuous, so there is an open neighbourhood $\mathcal N$ of
+$g^\star$ on which $m_j(g)>0$ for all $j$ and $|D_{jl}(g)|<1/2$ for all $j\ne l$. For $g\in\mathcal N$ and
+distinct $j,l,i$ the hyperplanes $\{z_{jl}=D_{jl}(g)\}$ and $\{z_{ji}=D_{ji}(g)\}$ are different. Indeed, if
+they coincide then $y_j,y_l,y_i$ lie on a line, and the hyperplane separating $l$ and $i$ is the same one,
+because the three functions $|x-y_a|^2-g_a$, $a\in\{j,l,i\}$, agree on it. The cell of the atom lying
+between the other two is then contained in two half-spaces bounded by this hyperplane with opposite normals,
+hence in the hyperplane, and has $\mu$-measure zero; this contradicts the definition of $\mathcal N$. Fix
+$j\ne l$, write $\nn=\nn_{jl}$, and let
+\[
+  A(g)=\bigcap_{i\notin\{j,l\}}\{z_{ji}\le D_{ji}(g)\},\qquad
+  \Psi(g,u)=\int_{\Pi_{jl}}\1_{A(g)}(\sigma+u\nn)\,\rho(\sigma+u\nn)\,d\sigma .
+\]
+By \eqref{eq:halfspaces} and Fubini's theorem, $m_j(g)=\int_{-\infty}^{D_{jl}(g)}\Psi(g,u)\,du$. The set
+$A(g)$ does not depend on $g_l$, and $D_{jl}(g+se_l)=D_{jl}(g)-s/(2|y_j-y_l|)$, hence
+\[
+  m_j(g+se_l)=\int_{-\infty}^{D_{jl}(g)-s/(2|y_j-y_l|)}\Psi(g,u)\,du .
+\]
+Let $g\in\mathcal N$ and $(g',u')\to(g,D_{jl}(g))$. The integrand of $\Psi(g',u')$ converges to that of
+$\Psi(g,D_{jl}(g))$ at every $\sigma\in\Pi_{jl}$ for which $\sigma+D_{jl}(g)\nn$ lies on none of the
+hyperplanes $\{z_{ji}=D_{ji}(g)\}$, $i\notin\{j,l\}$, because $\rho$ is continuous; the exceptional set is
+$\mathcal H^{d-1}$-null, since these hyperplanes differ from $\{z_{jl}=D_{jl}(g)\}$. For $|u'|\le1$ the
+integrand is at most $\rhoup(\sigma)$, which is integrable on $\Pi_{jl}$ by Assumption~\ref{ass:env}. By
+dominated convergence $\Psi$ is continuous at $(g,D_{jl}(g))$. Therefore $\partial m_j/\partial g_l(g)$ exists
+and equals $-\Psi(g,D_{jl}(g))/(2|y_j-y_l|)=-w_{jl}(g)$, because
+$A(g)\cap\{z_{jl}=D_{jl}(g)\}=L_j(g)\cap L_l(g)$, and it is continuous on $\mathcal N$.
+Thus, for fixed $g_j$, the function $(g_l)_{l\ne j}\mapsto m_j(g)$ has continuous partial derivatives on an
+open set and is therefore differentiable there. Since $m(g+c\1)=m(g)$, we have
+$m_j(g+se_j)=m_j(g-s\sum_{l\ne j}e_l)$, and the chain rule shows that $\partial m_j/\partial g_j(g)$ exists
+and equals $\sum_{l\ne j}w_{jl}(g)$, which is continuous on $\mathcal N$ as well. All partial derivatives of
+$m$ exist and are continuous on the open set $\mathcal N$, so $m$ is $C^1$ there.
+
+The matrix $Dm(g)$ is symmetric and annihilates $\1$, and $v^\top Hv=\sum_{j<l}w_{jl}(g^\star)(v_j-v_l)^2$.
+Since $\rho>0$, $w_{jl}(g^\star)>0$ for every face $F_{jl}$. The graph on $\{1,\dots,M\}$ whose edges are the
+faces is connected. To see this, let $S$ be the union of
+the sets $L_j\cap L_l$ of zero $(d-1)$-dimensional measure. Each of them is a closed convex subset of a
+hyperplane with empty relative interior, hence lies in an affine subspace of dimension at most $d-2$. The
+complement of $S$ is connected: for $p,q\notin S$, the points $r$ for which one of the segments $[p,r]$,
+$[r,q]$ meets $S$ lie in finitely many affine subspaces of dimension at most $d-1$, so some broken line from
+$p$ to $q$ avoids $S$. If the graph were disconnected, the cells would split into two families whose unions
+$U_1,U_2$ are closed, cover $\R^d$ and satisfy $U_1\cap U_2\subset S$; both $U_1\setminus S$ and
+$U_2\setminus S$ are nonempty because the cells have nonempty interior, and $\R^d\setminus S$ would be
+disconnected. Hence $v^\top Hv>0$ for $v\in\1^\perp\setminus\{0\}$. By continuity of $Dm$ there
+are $t_0>0$ and $\lambda>0$ with $\langle Dm(g)v,v\rangle\ge\lambda|v|^2$ for $v\in\1^\perp$ and
+$|g-g^\star|\le t_0$, and integrating along the segment from $g'$ to $g$ gives the last claim.
+
+(b) The Kantorovich functional $\mathcal K(g)=\langle g,\nu\rangle+\int\min_j(|x-y_j|^2-g_j)\,d\mu$ is concave with $\nabla\mathcal K=\nu-m$; use (a) inside the ball and monotonicity along rays outside.
+
+(c) By Lemma~\ref{lem:geo}(d) the difference $\mu(U\cap L_j(g^\star+\delta))-\mu(U\cap L_j)$ is a signed sum of the numbers $\mu(U\cap\text{prism})$ up to $\Theta_U(\Cpr|\delta|)^2$. Outside the tube the prisms of different faces are disjoint (Lemma~\ref{lem:geo}(d)), and $|z|\le|D_{jl}|\le\min\{z_0,t_1\}$ on each prism, so $\rho(\sigma+z\nn_F)\le\rhoup_{t_1}(\sigma)$ and $|\rho(\sigma+z\nn_F)-\rho(\sigma)|\le|z|\rhoup_{t_1}(\sigma)$ there. For a prism of height $D>0$ over a face $F$, $\mu(U\cap\text{prism})=\int_0^D\!\!\int_F\1_U(\sigma+z\nn_F)\rho(\sigma+z\nn_F)\,d\sigma\,dz$; replacing $\1_U(\sigma+z\nn_F)$ by $\1_U(\sigma)$ costs at most $P_UD^2/2$, and replacing $\rho(\sigma+z\nn_F)$ by $\rho(\sigma)$ costs at most $(D^2/2)\int_{F\cap U}\rhoup_{t_1}$. What remains is $D\int_{F\cap U}\rho$. Prisms of negative height are treated in the same way.
+
+For $U=\R^d$ and $z_0=1$ we have $P_U=0$, $\int_{\partial L_j}\rhoup<\infty$ by Assumption~\ref{ass:env}, and $\Theta_U<\infty$ because $J_j$ is a finite union of pieces of $(d-2)$-planes and two-dimensional marginals of $\mu$ are bounded; moreover $\sum_lD_{jl}(g^\star+\delta)\int_{F_{jl}}\rho\,d\sigma=(H\delta)_j$. This gives the last claim.
+\end{proof}
+
+\begin{lemma}[Concentration]\label{lem:conc}
+The following bounds hold.
+\begin{enumerate}[label=(\alph*)]
+\item For every $A$ there is an event $E_k$ of probability at least $1-k^{-A}$ on which $|(\mu_k-\mu)(G)|\le C\bigl(\sqrt{\mu(G)\log k/k}+\log k/k\bigr)$ for all sets $G=L_j(g)\setminus L_j(g')$ with $g,g'\in\R^M$ \cite{cgm2013}. The constant $C$ depends on $A$.
+\item For each $x$ and $\gh\in\{\gh^B,\gh^{B^x}\}$: $\P(|\gh-g^\star|>t)\le Ce^{-ckt^2}$ for $C/\sqrt k\le t\le t_0$ and $\P(|\gh-g^\star|>t_0)\le Ce^{-ck}$, with constants independent of $x$. Moreover $\E\bigl[|\dhat|^p\,\1\{|\dhat|>t_0\}\bigr]\le Ce^{-ck}$ for every $p$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+(a) The sets $G$ form a VC class, and the bound is the relative deviation inequality of \cite{cgm2013}.
+
+(b) Complementary slackness gives $\mu_k(\operatorname{int}L_j(\gh))\le n_j/k\le\mu_k(L_j(\gh))$. Almost surely at most $M-1$ sample points lie on cell boundaries. Indeed, for each sample point that lies in exactly $r\ge2$ cells $L_{j_1}(\gh),\dots,L_{j_r}(\gh)$ draw the $r-1$ edges $\{j_1,j_2\},\dots,\{j_1,j_r\}$ on the vertex set $\{1,\dots,M\}$. The edges of one sample point form a star, so a simple cycle of this multigraph uses at most two edges of each sample point, with end labels $a_i\ne b_i$, and it involves at least two sample points. Summing the relations $|X_i-y_a|^2-|X_i-y_b|^2=\gh_a-\gh_b$ along the cycle eliminates $\gh$ and leaves $\sum_i2\langle X_i,y_{b_i}-y_{a_i}\rangle=\mathrm{const}$, the sum running over the sample points of the cycle, with all $y_{b_i}-y_{a_i}\ne0$. For a given cycle this event has probability zero, because at least one of its points is random and has a density given the others (also when one point is the fixed $x$), and there are finitely many possible cycles. Hence the multigraph is almost surely a forest; it has at most $M-1$ edges, and at most $M-1$ sample points lie on cell boundaries. Consequently $|m(\gh)-\nu|\le|n/k-\nu|+\sup_g|(\mu_k-\mu)(L(g))|+C/k$. The right-hand side is controlled by Hoeffding's and McDiarmid's inequalities and by $\E\sup_g|(\mu_k-\mu)(L_j(g))|\le Ck^{-1/2}$ for the VC class of cells; this is the origin of the restriction $t\ge C/\sqrt k$. The tail bounds now follow from Lemma~\ref{lem:pop}(b).
+
+For the moments we show $|\gh|\le C(1+\max_i|X_i|)$. If $n_j,n_l>0$, a point $X_a$ assigned to $j$ and a point $X_b$ assigned to $l$ give $|\gh_j-\gh_l|\le\max_{i}\bigl||X_i-y_j|^2-|X_i-y_l|^2\bigr|\le C(1+\max_i|X_i|)$. If $n_j=0$ the set of maximisers is unbounded in the direction $-e_j$; lowering $g_j$ only as far as needed gives a maximiser with $|g|\le C(1+\max_i|X_i|)$, and the least-norm element is no larger. Since $\mu$ has moments of all orders, this controls the moments of $\dhat$ on the exceptional event, by the Cauchy--Schwarz inequality and $\P(|\dhat|>t_0)\le Ce^{-ck}$. Moments are needed only for $\gh^B$.
+\end{proof}
+
+\begin{lemma}[Stability of the dual weights]\label{lem:stab}
+There is a constant $\Cst$ such that, with $\eps_k=\Cst\log k/k$, for each $x$, on $E_k\cap\{|\gh^B-g^\star|,|\gh^{B^x}-g^\star|\le t_0/2\}$, almost surely $|\gh^B-\gh^{B^x}|\le\eps_k$.
+\end{lemma}
+\begin{proof}
+Let $\Delta=|\gh^B-\gh^{B^x}|$. Optimality of both duals, the bound on the number of boundary points from the proof of Lemma~\ref{lem:conc}(b), and the fact that the two empirical measures differ by one point give $|\langle m_k(\gh^B)-m_k(\gh^{B^x}),\gh^B-\gh^{B^x}\rangle|\le C\Delta/k$. Writing $m_k=m+(\mu_k-\mu)(L(\cdot))$, Lemma~\ref{lem:pop}(a) bounds the first part of the inner product from below by $\lambda\Delta^2$, and Lemmas~\ref{lem:geo}(a) and~\ref{lem:conc}(a) bound the second part by $C\Delta(\sqrt{\Delta\log k/k}+\log k/k)$. Hence $\lambda\Delta\le C/k+C\sqrt{\Delta\log k/k}+C\log k/k$, which gives $\Delta\le C\log k/k$.
+\end{proof}
+
+\begin{lemma}[Two-sided bounds for $p_j$]\label{lem:sand}
+Let $p_j$ be as in \eqref{eq:pj} and let $\tp_j^{\,\theta}(x)=\P(x\in L_j(\gh^B+\theta e_j))$ for $\theta\in\R$ and a batch $B$ independent of $x$. Then
+\[
+  \tp_j^{\,-3\eps_k}(x)-k^{-A}\le p_j(x)\le\tp_j^{\,+2\eps_k}(x)+k^{-A}\qquad\text{for all }x .
+\]
+If $\sigma\in F=F_{jl}$ has $\dist(\sigma,\partial F)\ge CR_k$ and $|z|\le R_k$, then with $D_F=D_F(\gh^B)$ and $\eps'=C\eps_k$,
+\[
+  \P(D_F>z+\eps')-k^{-A}\le p_j(\sigma+z\nn_F)\le\P(D_F>z-\eps')+k^{-A},
+\]
+and $D_F$ does not depend on $\sigma$. Moreover $p_j(x)\le Ce^{-ckt^2}+k^{-A}$ if $\dist(x,L_j)\ge t$, and the same bound holds for $1-p_j(x)$ if $x\in L_j$ and $\dist(x,\partial L_j)\ge t$, for $C/\sqrt k\le t\le t_0/C$; for larger $t$ the bound with $t$ replaced by $t_0/C$ holds.
+\end{lemma}
+\begin{proof}
+If $\tau^{B^x}(1)=j$ then $x\in L_j(\gh^{B^x})$, and if $x\in\operatorname{int}L_j(\gh^{B^x})$ then $\tau^{B^x}(1)=j$. On the event of Lemma~\ref{lem:stab} we have $|\gh^B-\gh^{B^x}|_\infty\le\eps_k$, and Lemma~\ref{lem:geo}(b) gives the first display; the complement of that event has probability at most $k^{-A}$ by Lemma~\ref{lem:conc}, after increasing $A$. The second display, which we call the \emph{fibre form}, holds on $\{|\dhat|\le cR_k\}$, whose complement has probability at most $k^{-A}$ by Lemma~\ref{lem:conc}(b) when $A_R$ and the constant in $\dist(\sigma,\partial F)\ge CR_k$ are large: on this event, by Lemma~\ref{lem:geo}(c), the constraints $i\ne l$ of \eqref{eq:halfspaces} are inactive at $\sigma+z\nn_F$, and the remaining constraint reads $z\le D_F(\gh^B+\theta e_j)=D_F+\theta/(2|y_j-y_l|)$. For the last assertion, the \emph{tail form}, note that $\dist(x,L_j)\ge t$ and $x\in L_j(g^\star+\delta)$ force $|\delta|\ge ct$ by Lemma~\ref{lem:geo}(c), and one applies Lemma~\ref{lem:conc}(b); for $t>t_0/C$ use monotonicity in $t$. The bound for $1-p_j$ is obtained in the same way from $\sum_lp_l=1$.
+\end{proof}
+
+\begin{lemma}[Central limit theorem and bias]\label{lem:bias}
+As $k\to\infty$, $\sqrt k\,\dhat\Rightarrow N(0,\Gamma)$ and $\E|\sqrt kD_F|^p\to s_F^p\,\E|Z|^p$ for every $p$ and every face $F$, where $D_F=D_F(\gh^B)$, and
+\[
+  |\E\dhat|\le C\,\frac{\log k}{k}.
+\]
+\end{lemma}
+\begin{proof}
+On $E_k\cap\{|\dhat|\le t_0\}$, Lemma~\ref{lem:pop}(c), optimality and Lemma~\ref{lem:conc}(a) give $H\dhat=\xi_k+O(|\dhat|^2+\sqrt{|\dhat|\log k/k}+\log k/k)$ with $\xi_k=(n/k-\nu)-(\mu_k-\mu)(L(g^\star))$. The two terms of $\xi_k$ are independent and $k\mu_k(L(g^\star))$ is multinomial, so $\sqrt k\,\xi_k\Rightarrow N(0,\Sigma_{\mathrm{lab}}+\Sigma_\nu)$; moments converge by Lemma~\ref{lem:conc}(b). For the bias, integrate Lemma~\ref{lem:sand} against $\mu$ and use the exact identity $\int p_j\,d\mu=\nu_j$ and Lemma~\ref{lem:geo}(a): $|\E m(\gh^B)-\nu|\le C\eps_k$. By Lemma~\ref{lem:pop}(c) and Lemma~\ref{lem:conc}(b), $\E m(\gh^B)-\nu=H\,\E\dhat+O(1/k)$, and $H$ is invertible on $\1^\perp$.
+\end{proof}
+
+\section{Proof of the lower bound}\label{sec:lower}
+For a function $\varphi$ on a Euclidean space we write $\varphi^c(x')=\inf_x\bigl[|x-x'|^2-\varphi(x)\bigr]$ for its $c$-transform with respect to the quadratic cost.
+
+\begin{lemma}[One-dimensional model]\label{lem:1d}
+Let $s>0$, $a(\zeta)=\P(sZ>\zeta)$ and $b(\zeta)=\1\{\zeta\le0\}$. The map $T_s(\zeta)=-\E(sZ-\zeta)_+$ pushes $a$ to $b$, is increasing, and has cost $\int a(\zeta)(\zeta-T_s(\zeta))^2d\zeta=\cstar s^3$. The function $\bar\varphi(\zeta)=\int_{-\infty}^\zeta2(u-T_s(u))\,du$ is nonnegative, $\zeta^2-\bar\varphi$ is convex, and with $\bar\psi=\bar\varphi^c$ one has $\int\bar\varphi\,a+\int_{\zeta\le0}\bar\psi=\cstar s^3$. For $K>0$ let $\bar\varphi_K=\bar\varphi\,\1_{[-K,K]}$, $\bar\psi_K=\bar\varphi_K^c$ and $C_K=\bar\varphi(K)$. Then $0\le\bar\varphi_K\le C_K$, $\bar\psi\le\bar\psi_K\le0$, $\bar\psi_K$ vanishes outside $[-K-C_K^{1/2},K+C_K^{1/2}]$, and $v_K(s):=\int\bar\varphi_Ka+\int_{\zeta\le0}\bar\psi_K\to\cstar s^3$ as $K\to\infty$. When the dependence on $s$ matters we write $\bar\varphi^{(s)}_K$, $\bar\psi^{(s)}_K$.
+\end{lemma}
+\begin{proof}
+We have $T_s'=a\in(0,1)$, $T_s(-\infty)=-\infty$ and $T_s(+\infty)=0$, so $T_s$ is an increasing bijection of $\R$ onto $(-\infty,0)$ and $(T_s)_\#(a\,d\zeta)=\1\{y<0\}\,dy$. Since $\zeta-T_s(\zeta)=\E\max(sZ,\zeta)$, the substitution $\zeta=-st$ gives the cost $\cstar s^3$. The integrand of $\bar\varphi$ equals $2\E(u-sZ)_+>0$, which is integrable at $-\infty$; thus $\bar\varphi\ge0$ is finite and increasing, and $\bar\varphi''=2(1-a)\in(0,2)$. For $y<0$ the function $\zeta\mapsto(\zeta-y)^2-\bar\varphi(\zeta)$ is convex with critical point $T_s(\zeta)=y$, hence $\bar\varphi(\zeta)+\bar\psi(T_s(\zeta))=(\zeta-T_s(\zeta))^2$; integrating against $a$ gives $\int\bar\varphi\,a+\int_{y\le0}\bar\psi=\cstar s^3$. Next $\bar\varphi_K\le\bar\varphi$ gives $\bar\psi\le\bar\psi_K$, and $\bar\psi_K(y)\le-\bar\varphi_K(y)\le0$. If $\dist(y,[-K,K])\ge C_K^{1/2}$ then $(\zeta-y)^2-\bar\varphi_K(\zeta)\ge0$ for all $\zeta$, so $\bar\psi_K(y)=0$. Finally $\bar\psi_K(y)=\bar\psi(y)$ as soon as $K\ge|T_s^{-1}(y)|$, so $v_K(s)\to\cstar s^3$ by monotone and dominated convergence.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:main}(a)]
+By weak duality on $\R^d\times\{y_1,\dots,y_M\}$, if $\varphi_j(x)+\psi_l(x')\le|x-x'|^2+|y_j-y_l|^2$ for all $x$, all $x'\in L_l$ and all $j,l$, then $W_2^2(\pibar,\pistar)\ge\sum_j\bigl[\int\varphi_j\,d\alpha_j+\int_{L_j}\psi_j\,d\beta_j\bigr]$.
+
+Fix $K>0$; in this proof $C_K$ denotes the maximum of the constants $C_K$ of Lemma~\ref{lem:1d} over the finitely many values $s=s_F$. Let $C_\diamond$ be a large constant and $F^\circ=\{\sigma\in F:\dist(\sigma,\partial F)\ge C_\diamond K/\sqrt k\}$. For a face $F$ of $L_j$ put
+\[
+  \varphi_F(x)=k^{-1}\bar\varphi^{(s_F)}_K\bigl(\sqrt k\,z_F(x)\bigr)\1\{\sigma_F(x)\in F^\circ\},\qquad\varphi_j=\sum_{F\subset\partial L_j}\varphi_F,\qquad\psi_j=\varphi_j^c .
+\]
+For $C_\diamond$ large the functions $\varphi_F$ of one cell have disjoint supports by Lemma~\ref{lem:geo}(c), so $\psi_j=\min_F\varphi_F^c$. Admissibility for equal labels holds by construction; for different labels it follows from $0\le\varphi_j\le C_K/k\le\eta^2$ for $k$ large and $\psi_l\le-\varphi_l\le0$. Dropping the indicator increases $\varphi_F$, hence $\varphi_F^c(x')\ge k^{-1}\bar\psi^{(s_F)}_K(\sqrt kz_F(x'))$, and $\varphi_F^c$ vanishes at distance at least $(C_K/k)^{1/2}$ from the support of $\varphi_F$.
+
+After the change of variables $z=\zeta/\sqrt k$,
+\[
+  k^{3/2}\!\int\varphi_j\,d\alpha_j=\sum_F\int_{F^\circ}\!\!\int\bar\varphi^{(s_F)}_K(\zeta)\,p_j\bigl(\sigma+\tfrac{\zeta}{\sqrt k}\nn_F\bigr)\rho\bigl(\sigma+\tfrac{\zeta}{\sqrt k}\nn_F\bigr)\,d\zeta\,d\sigma .
+\]
+Fix $\sigma$ in the relative interior of $F$. For $k$ large it satisfies $\dist(\sigma,\partial F)\ge CR_k$, and the fibre form of Lemma~\ref{lem:sand} together with Lemma~\ref{lem:bias} gives $p_j(\sigma+\zeta\nn_F/\sqrt k)\to\P(s_FZ>\zeta)$, because $\sqrt k\,\eps'\to0$ and the limit law is continuous. The integrand is dominated by $C_K\rhoup(\sigma)\1\{|\zeta|\le K\}$, which is integrable by Assumption~\ref{ass:env}. Hence the right-hand side converges to
+\[
+  \sum_F\int_F\rho\,d\sigma\int\bar\varphi^{(s_F)}_K(\zeta)\,\P(s_FZ>\zeta)\,d\zeta .
+\]
+
+For the second term, $\psi_j\ge\sum_F\varphi_F^c$ because each $\varphi_F^c\le0$. The function $\varphi_F^c$ vanishes unless $\sigma_F(x')$ lies within $(C_K/k)^{1/2}$ of $F^\circ$, a subset of $F$ when $C_\diamond$ is large (note $C_K=\E(K-sZ)_+^2\le K^2+s^2$, so $C_\diamond\ge1+\max_Fs_F/K$ suffices), and there $\varphi_F^c(x')\ge k^{-1}\bar\psi^{(s_F)}_K(\sqrt kz_F(x'))$ with $z_F(x')\le0$ on $L_j$. Since $\bar\psi_K\le0$, enlarging the domain to the half column $\{\sigma\in F,\ \zeta\le0\}$ and using dominated convergence (the integrand is bounded by $C_K\rhoup(\sigma)\1\{|\zeta|\le K+C_K^{1/2}\}$) gives $\liminf_kk^{3/2}\int\psi_j\,d\beta_j\ge\sum_F\int_F\rho\,d\sigma\int_{\zeta\le0}\bar\psi^{(s_F)}_K(\zeta)\,d\zeta$. Therefore
+\[
+  \liminf_kk^{3/2}W_2^2(\pibar,\pistar)\ge\sum_j\sum_{F\subset\partial L_j}v_K(s_F)\int_F\rho\,d\sigma .
+\]
+A face $F=F_{jl}$ appears once for $L_j$ and once for $L_l$. Seen from $L_l$ the normal coordinate is $-z_F$ and $D_{lj}=-D_{jl}$, whose limit law $N(0,s_F^2)$ is the same. Letting $K\to\infty$ gives $\sum_F2\cstar s_F^3\int_F\rho\,d\sigma=C_U$, the last sum running over faces counted once.
+\end{proof}
+
+Note that the certificate depends on $x$ only through the coordinate normal to a face. This is what excludes a gain from rearranging mass along the faces, and it is the reason why the dimension enters only through $\Lambda$.
+
+\section{Proof of the upper bound}\label{sec:upper}
+Since $\pibar$ is a coupling of $\mu$ and $\nu$, label-preserving couplings give $W_2^2(\pibar,\pistar)\le\sum_jW_2^2(\alpha_j,\beta_j)$. Fix $j$ and write $\alpha=\alpha_j$, $\beta=\beta_j$, $L=L_j$. We build an intermediate measure $\gamma=(1+h)\beta$ and use $W_2(\alpha,\beta)\le W_2(\alpha,\gamma)+W_2(\gamma,\beta)$. Two elementary principles are used for $W_2(\alpha,\gamma)$: if $\alpha=\sum_i\alpha^i$ and $\gamma=\sum_i\gamma^i$ with positive measures of matching masses, then $W_2^2(\alpha,\gamma)\le\sum_iW_2^2(\alpha^i,\gamma^i)$; and rearranging a mass $m$ inside a set of diameter $D_0$ costs at most $D_0^2m$, the common part of the two measures being left in place.
+
+\paragraph{Constants and scales.}
+Let $\rk=C_0R_k$ and $\rthree=k^{-3/8}$. Fix $\cf,\bar r\in(0,c_H/2)$ with $\bar r\le1$. Let $\Cfib\ge1$ be at least the constant $C$ in the hypothesis $\dist(\sigma,\partial F)\ge CR_k$ of Lemma~\ref{lem:sand}. Fix $C_t\ge2$, then $C_0$ so large that $\cf\,C_t\rk\ge\Cfib R_k$, and $\Ctube\ge C_t+1$. Since $\cf\le1$, also $C_t\rk\ge\Cfib R_k$.
+
+\subsection{Tools}
+\begin{lemma}[Fibre sums and fibre cost]\label{lem:fibre}
+Let $\sigma\in F=F_{jl}$ with $\dist(\sigma,\partial F)\ge C_t\rk$, and let $\Cfib R_k\le r\le\min\{\bar r,\,\cf\,\dist(\sigma,\partial F)\}$. Write $\nn=\nn_F$ and
+\[
+  q_F(\sigma)=\int_{-r}^{R_k}\bigl(p_j-\1\{u\le0\}\bigr)(\sigma+u\nn)\,\rho(\sigma+u\nn)\,du
+\]
+for the net imbalance of the fibre $\{\sigma+u\nn:-r\le u\le R_k\}$.
+\begin{enumerate}[label=(\alph*)]
+\item For $-r\le z\le0$,
+\[
+  \Bigl|\int_z^{R_k}\bigl(p_j-\1\{u\le0\}\bigr)(\sigma+u\nn)\,\rho(\sigma+u\nn)\,du\Bigr|\le C\rhoup(\sigma)\Bigl[\frac{\log k}{k}+\int_{-\infty}^{z+\eps'}\P(D_F<u)\,du\Bigr].
+\]
+In particular $|q_F(\sigma)|\le C\rhoup(\sigma)\log k/k$.
+\item Let $\kappa_F(\sigma)$ be defined by the mass balance $\kappa_F(\sigma)\int_{-r}^0\rho(\sigma+u\nn)\,du=\int_{-r}^{R_k}(p_j\rho)(\sigma+u\nn)\,du$, and let $\mathfrak c(\sigma)$ be the cost of the monotone coupling on the fibre between $p_j\rho$ on $[-r,R_k]$ and $\kappa_F(\sigma)\rho\,\1\{z\le0\}$ on $[-r,0]$. Then $\mathfrak c(\sigma)\le C(\rhoup^3/\rholo^2)(\sigma)\,k^{-3/2}$ uniformly in $\sigma$ and $r$, and $k^{3/2}\mathfrak c(\sigma)\to\cstar\rho(\sigma)s_F^3$ for each $\sigma$ in the relative interior of $F$ (for any admissible choice of $r$, which may depend on $k$).
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+(a) For $-r\le u\le-R_k$, Lemma~\ref{lem:geo}(c) and $r\le\min\{\bar r,\cf\,\dist(\sigma,\partial F)\}$ give $z_{ji}(\sigma+u\nn)\le-\tfrac{c_H}{2}\min\{\dist(\sigma,\partial F),1\}\le-R_k$ for $i\notin\{j,l\}$, and $z_{jl}(\sigma+u\nn)=u\le-R_k$. Hence $\sigma+u\nn\in L_j$ is at distance at least $R_k$ from $\partial L_j$, and $|p_j-1|\le k^{-A}$ there by the tail form of Lemma~\ref{lem:sand}. For $|u|\le R_k$ we replace $p_j$ by $\P(D_F>u)$ using the fibre form of Lemma~\ref{lem:sand}; by Fubini's theorem the error is at most $\int\P(|D_F-u|\le\eps')\rhoup(\sigma)\,du\le2\eps'\rhoup(\sigma)$. The remaining expectation equals $\E\int_0^{D_F}\rho+\E[\int_{D_F}^z\rho;D_F<z]$ up to the tails $\{|D_F|>R_k\}$, which contribute at most $k^{-A}\rhoup(\sigma)$. The first term is $\rho(\sigma)\E D_F+O(\rhoup(\sigma)\,\E D_F^2)=O(\rhoup(\sigma)\log k/k)$ by Lemma~\ref{lem:bias}, and the second is at most $\rhoup(\sigma)\,\E(z-D_F)_+=\rhoup(\sigma)\int_{-\infty}^z\P(D_F<u)\,du$. For $z=-r\le-R_k$ the last integral is at most $k^{-A}$ by Lemma~\ref{lem:conc}(b), which gives the bound for $q_F$.
+
+(b) Write $\kappa=\kappa_F(\sigma)$, $\mathcal A(z)=\int_z^{R_k}p_j\rho$, $\mathcal B(y)=\int_y^0\kappa\rho$ (integrals along the fibre) and $T_\sigma=\mathcal B^{-1}\circ\mathcal A$, the monotone map. Let $\mathfrak b(\sigma)=\int_{-r}^0\rho(\sigma+u\nn)\,du\ge r\rholo(\sigma)$. The mass balance reads $(\kappa-1)\mathfrak b(\sigma)=q_F(\sigma)$, and $\mathcal A(z)-\mathcal B(z)=\int_z^{R_k}(p_j-\1\{u\le0\})\rho-(\kappa-1)\int_z^0\rho$ for $z\le0$, where the last term is at most $|q_F(\sigma)|\le C\rhoup(\sigma)\log k/k$. By (a), $|\kappa-1|\le C(\rhoup/\rholo)(\sigma)\log k/(kr)$.
+
+If $(\rhoup/\rholo)(\sigma)\le c_0rk/\log k$ with $c_0$ small, then $\kappa\ge1/2$. In this case $|\mathcal B(T_\sigma(z))-\mathcal B(z)|\ge\kappa\rholo(\sigma)|T_\sigma(z)-z|$ and part (a) give $|z-T_\sigma(z)|\le C(\rhoup/\rholo)(\sigma)[\log k/k+\int_{-\infty}^{z+\eps'}\P(D_F<u)\,du]$ for $z\le0$, and $|z-T_\sigma(z)|\le z+\mathcal A(z)/(\kappa\rholo(\sigma))$ for $z>0$. In the variable $\zeta=\sqrt kz$, Lemma~\ref{lem:conc}(b) and Lemma~\ref{lem:sand} bound the source density by $\rhoup(\sigma)(Ce^{-c\zeta^2}+k^{-A})$ and $(z-T_\sigma(z))^2$ by $C(\rhoup/\rholo)^2(\sigma)(1+\zeta^2)/k$ for $z>0$, and they bound the source density by $\rhoup(\sigma)$ and $(z-T_\sigma(z))^2$ by $C(\rhoup/\rholo)^2(\sigma)[(\log k/k)^2+e^{-c\zeta^2}/k]$ for $z\le0$. Integrating gives $\mathfrak c(\sigma)\le C(\rhoup^3/\rholo^2)(\sigma)\bigl[k^{-3/2}+r(\log k/k)^2\bigr]$, and the second term is smaller since $r\le1$.
+
+Otherwise $(\rhoup/\rholo)^2(\sigma)>c_0^2r^2k^2/\log^2k$, and the trivial bound $\mathfrak c(\sigma)\le(r+R_k)^2\!\int_{-r}^{R_k}p_j\rho\le8r^3\rhoup(\sigma)$ gives $\mathfrak c(\sigma)\le8c_0^{-2}(\rhoup^3/\rholo^2)(\sigma)\,r\log^2k/k^2\le C(\rhoup^3/\rholo^2)(\sigma)k^{-3/2}$. This proves the uniform bound.
+
+For the limit, fix $\sigma$ in the relative interior of $F$; for $k$ large the first case applies. For fixed $\zeta$, $\sqrt k\mathcal A(\zeta/\sqrt k)\to\rho(\sigma)\E(s_FZ-\zeta)_+$ and $\kappa\to1$, hence $\sqrt kT_\sigma(\zeta/\sqrt k)\to-\E(s_FZ-\zeta)_+$. The terms $(\log k/k)^2$ and $k^{-A}$ of the bounds of the first case contribute $O(r\log^2k/k^2)=o(k^{-3/2})$; for the rest dominated convergence applies, with dominating function $C(\rhoup^3/\rholo^2)(\sigma)(1+\zeta^2)e^{-c\zeta^2}$. Together with Lemma~\ref{lem:1d} this gives $k^{3/2}\mathfrak c(\sigma)\to\rho(\sigma)\int\P(s_FZ>\zeta)(\zeta+\E(s_FZ-\zeta)_+)^2d\zeta=\cstar\rho(\sigma)s_F^3$.
+\end{proof}
+
+For a positive measure $\beta$ on a convex set $L$ and a signed measure $f$ on $L$ let
+\[
+  \|f\|_{\Hm(\beta)}=\sup\Bigl\{\int u\,df:\ u\ \text{Lipschitz},\ \|\nabla u\|_{L^2(\beta)}\le1\Bigr\},
+\]
+and let $C_P(L)$ be the Poincar\'e constant of $\beta$: $\int_L(u-\bar u)^2\,d\beta\le C_P(L)\int_L|\nabla u|^2\,d\beta$ for Lipschitz $u$, where $\bar u$ is the $\beta$-mean of $u$.
+
+\begin{lemma}[Multiscale Poincar\'e estimate]\label{lem:multi}
+Let $\beta$ be a finite log-concave measure on a convex set $L$ and $f=h\beta$ with $h\in L^2(\beta)$. Let $\mathcal Q_0,\dots,\mathcal Q_I$ be families of convex subsets of $L$, pairwise disjoint within a family, each element of $\mathcal Q_i$ contained in one element of $\mathcal Q_{i+1}$, bounded for $i<I$, and $\mathcal Q_I=\{L\}$. Suppose $h$ vanishes outside $\bigcup\mathcal Q_0$ and put $h_i=\sum_{Q\in\mathcal Q_i}\frac{f(Q)}{\beta(Q)}\1_Q$. Then
+\begin{align*}
+  \|(h-h_0)\beta\|_{\Hm(\beta)}&\le\pi^{-1}\Bigl(\sum_{Q\in\mathcal Q_0}\diam(Q)^2\|h-h_0\|_{L^2(\beta|_Q)}^2\Bigr)^{1/2},\\
+  \|(h_i-h_{i+1})\beta\|_{\Hm(\beta)}&\le\pi^{-1}\Bigl(\sum_{Q\in\mathcal Q_{i+1}}\diam(Q)^2\!\!\sum_{Q'\in\mathcal Q_i,\,Q'\subsetneq Q}\frac{f(Q')^2}{\beta(Q')}\Bigr)^{1/2}\quad(i+1<I),
+\end{align*}
+and for $i+1=I$ the same holds with $\diam(Q)$ replaced by $\pi\sqrt{C_P(L)}$. Summing, $\|(h-f(L)/\beta(L))\beta\|_{\Hm(\beta)}$ is at most the sum of the right-hand sides.
+\end{lemma}
+\begin{proof}
+Because $h$ vanishes outside $\bigcup\mathcal Q_0$ and the families are nested, $f(Q)=\sum_{Q'\in\mathcal Q_i,Q'\subset Q}f(Q')$ for $Q\in\mathcal Q_{i+1}$. Hence $h_i-h_{i+1}$ has zero $\beta$-mean on each $Q\in\mathcal Q_{i+1}$, and likewise $h-h_0$ on each $Q\in\mathcal Q_0$. Apply on each $Q$ the Poincar\'e inequality with constant $\diam(Q)/\pi$ for log-concave weights on bounded convex sets \cite{fnt2012}, then the Cauchy--Schwarz inequality and $\|h_i-h_{i+1}\|_{L^2(\beta|_Q)}\le\|h_i\|_{L^2(\beta|_Q)}$. If $Q\in\mathcal Q_{i+1}$ is also an element of $\mathcal Q_i$, then $h_i=h_{i+1}$ on $Q$ and its term vanishes; this is why only $Q'\subsetneq Q$ appear. The last step uses the global Poincar\'e constant $C_P(L)<\infty$ of a log-concave measure \cite[Theorem~1.2 and (1.8)]{bobkov1999}. The final claim follows from $h-h_I=(h-h_0)+\sum_{i<I}(h_i-h_{i+1})$ and $h_I=f(L)/\beta(L)$.
+\end{proof}
+We also use $W_2(\gamma,\beta)\le2\|\gamma-\beta\|_{\Hm(\beta)}$ for measures of equal mass \cite{peyre2018}.
+
+\subsection{Construction}
+Recall that $L=L_j$, and write $\nn=\nn_F$ when the face $F$ of $L$ is clear from the context.
+
+\paragraph{Regions.}
+For a face $F$ of $L$ and $\sigma\in F$ with $\dist(\sigma,\partial F)>C_t\rk$ let
+\[
+  \Fib(\sigma)=\{\sigma+z\nn_F:-r(\sigma)\le z\le R_k\},\qquad r(\sigma)=\min\{\bar r,\cf\,\dist(\sigma,\partial F)\}\ge\Cfib R_k .
+\]
+Let $N_3=\{\dist(\cdot,J_j^{(3)})\le\rthree\}$ and let $N_3^*$ be the union of $N_3$ and of all fibres meeting $N_3$. If $\Fib(\sigma)$ meets $N_3$ then $\dist(\sigma,\partial F)\le2(\rthree+R_k)/c_H$ by Lemma~\ref{lem:geo}(c), so the fibre has length at most $\rthree+2R_k$; hence $N_3^*\subset\{\dist(\cdot,J_j^{(3)})\le3\rthree\}$. Let $F^{\mathrm t}=\{\sigma\in F:\dist(\sigma,\partial F)>C_t\rk,\ \Fib(\sigma)\cap N_3=\emptyset\}$ and let $\Fib_F=\bigcup_{\sigma\in F^{\mathrm t}}\Fib(\sigma)$ be the \emph{fibre region} of $F$. Let
+\[
+  N_2=\{\dist(\cdot,J_j)\le\Ctube\rk\}\setminus\Bigl(N_3^*\cup\bigcup_F\Fib_F\Bigr),
+\]
+and call the rest the \emph{far region}.
+
+The sets $\Fib_F$ are pairwise disjoint. Outside $L$ the nearest point of $L$ to $\sigma+z\nn_F$ is $\sigma$. Inside $L$, if $x=\sigma-z\nn_F=\sigma'-z'\nn_{F'}$ with $\sigma\in F\ne F'\ni\sigma'$, Lemma~\ref{lem:geo}(c) gives $z+z'\ge c_H\min\{\dist(\sigma,\partial F),1\}$ and the same with $\sigma'$, which contradicts $z<\tfrac{c_H}2\min\{\dist(\sigma,\partial F),1\}$, $z'<\tfrac{c_H}2\min\{\dist(\sigma',\partial F'),1\}$.
+
+\begin{lemma}[Covering]\label{lem:cover}
+If $\dist(x,\partial L)\le R_k$ then $x\in\bigcup_F\Fib_F\cup N_2\cup N_3^*$. Consequently $|p_j-\1_L|\le k^{-A}$ on the far region.
+\end{lemma}
+\begin{proof}
+Let $y$ be the point of $\partial L$ nearest to $x$. If $y\in J_j$, or $y=\sigma$ lies in the relative interior of a face $F$ with $\dist(\sigma,\partial F)\le C_t\rk$, then $\dist(x,J_j)\le C_t\rk+R_k\le\Ctube\rk$. Otherwise $x=\sigma+z\nn_F$ with $|z|\le R_k\le r(\sigma)$, so $x\in\Fib(\sigma)$, and $\Fib(\sigma)$ lies in $\Fib_F$ or in $N_3^*$. The last claim is the tail form of Lemma~\ref{lem:sand}.
+\end{proof}
+
+\paragraph{Pieces.}
+\emph{Codimension two.} Decompose each $(d-2)$-dimensional piece $E$ of $J_j$ (a relatively open convex polyhedron, possibly unbounded) into dyadic Whitney cubes $W$ of side $a_W\approx\min\{a_0,\dist(W,\partial E\cup J_j^{(3)})\}$, keeping those with $a_W\ge c'\rthree$; here $a_0\le1$ is a small multiple of the least distance between disjoint pairs of faces and junction pieces. We take $c'$ so small that the $\Ctube\rk$-neighbourhood of the discarded part of $E$ lies in $N_3$; a point within $\Ctube\rk$ of two different pieces $E$ lies within $C\rk$ of $J_j^{(3)}$, hence in $N_3$. Near $W$ the cell is $E\times S_E$ with $S_E$ a convex sector of the normal plane. For $\ell_i=2^i\Ctube\rk\le\cf\,a_W$ let $\mathcal Q_i$ consist of the sets $W_i\times(S_E\cap\{\text{radius}\le\ell_i\})$ with $W_i$ a dyadic subcube of $W$ of side $\approx\ell_i$; above that scale the top piece $Q_W=W\times(S_E\cap\{\text{radius}\le\cf\,a_W\})$ is repeated. These sets are convex, disjoint within a level, nested across levels, and the $Q_W$ are pairwise disjoint because $\cf<c_H/2$. The last family is $\{L\}$.
+
+The \emph{source region} of a zeroth-level piece $Q=W_0\times(S_E\cap\{\text{radius}\le\ell_0\})$ is $Q^{\src}=N_2\cap(W_0\times\{\text{radius}\le\Ctube\rk\})$, taken in the whole normal plane, and its \emph{target} is $S_Q=Q\cap N_2\cap L$. By the choice of $c'$ the zeroth-level source regions partition $N_2$. The normal $\nn_F$ of a face adjacent to $E$ lies in the normal plane of $E$, so the lateral boundary $\partial W_0\times(\text{normal plane})$ of $Q^{\src}$ is parallel to $\nn_F$. Inside $Q$ the fibre regions of the two faces adjacent to $E$ occupy only radii larger than $C_t\rk$ within an angle $\arctan\cf$ of these faces. A fibre of a face not adjacent to $E$ that comes within $\Ctube\rk$ of $E$ has its base point within $C\rk$ of another junction piece, by Lemma~\ref{lem:geo}(c); such a point lies within $C\rk$ of $J_j^{(3)}$, so $Q$ meets $N_3^*$. Hence the Lebesgue volumes satisfy $|S_Q|\ge c_S|Q|$ for a constant $c_S>0$ unless $Q$ meets $N_3^*$. Zeroth-level pieces with $|S_Q|<c_S|Q|$ therefore occur only near $N_3^*$; their source regions are removed from $N_2$ and added to the set $\mathcal N_3$ defined below. The source region of a piece of level $i$ is the union of the zeroth-level source regions it contains that have not been removed; then $f(Q)=\alpha(Q^{\src})-\beta(Q^{\src}\cap L)$ for the signed measure $f$ of the $\Hm$ estimate below.
+
+\emph{Codimension at least three.} Let $\mathcal N_3$ be the union of $N_3^*$ and the source regions removed from $N_2$ in the previous step; $\mathcal N_3\subset\{\dist(\cdot,J_j^{(3)})\le4\rthree\}$. Cut $\mathcal N_3$ by a cubic grid of side $\rthree$ whose axes are not parallel to the normal of any face; this is possible because there are finitely many faces. There is $c>0$ such that $L\cap\ball(x,t)$ contains a ball of radius $ct$ for every $x\in L$ and $t\le1$: write $L=L^0+K$ with $L^0=L\cap\ball(0,R)$ for $R$ large, a bounded convex set with nonempty interior, and $K$ the recession cone of $L$; then $x\in L^0+v\subset L$ for some $v\in K$, and the homothety of centre $x$ and ratio $t/(1+\diam L^0)\le1$ maps $L^0+v$ into $L\cap\ball(x,t)$. We apply this at a point $w\in J_j^{(3)}$ nearest to a given point of $\mathcal N_3$, with $t=\rthree$; the ball obtained lies in $L\cap N_3\subset L\cap\mathcal N_3$. Hence every grid cell meeting $\mathcal N_3$ has, within distance $C\rthree$, a grid cell $G$ with $|G\cap L\cap\mathcal N_3|\ge c\,\rthree^d$ (a \emph{fat} cell), and we merge every other cell with a fat one within distance $C\rthree$. This yields a partition $\{S\}$ of $L\cap\mathcal N_3$ with $\diam S\le C\rthree$, with source regions $S^{\src}=(\text{merged grid cells})\cap\mathcal N_3$, so that $S=S^{\src}\cap L$.
+
+\emph{Low dimensions.} For $d\le2$ the sets $N_3,\mathcal N_3$ are empty and no Whitney decomposition is needed. For $d=2$ each piece $E$ is a vertex, $W=E$, $a_W=a_0$, and the pieces are $L\cap\ball(E,\ell_i)$. For $d=1$ also $J_j=\emptyset$: only the fibres with $r=\bar r$ and the far region occur.
+
+\emph{Weights.} For a piece or source region $U$ put $\rhoup_U=\sup\{\rhoup_{t_1}(x):\dist(x,U)\le R_k\}$ and $\rholo_U=\inf_U\rho$; for a piece $Q$ we use the same notation with $U=Q\cup Q^{\src}$, and likewise for $S$. We take $a_0$ so small, and $k$ so large, that $R_k\le1/8$, $\Ctube\rk\le1/8$, every piece below the top family and every source region has diameter at most $1/8$, and the distances $Ca_W$ and $C\rthree$ in the next sentences are at most $1/8$. Then $\diam(Q\cup Q^{\src})\le1/4$, because every point of $Q^{\src}$ is within $\Ctube\rk\le1/8$ of a point of $\bar Q\cap E$, and $t_1+R_k+1/4+1/8\le1$. Since $t_1\le1/2$, we get $\rhoup_U\le\rhoup(x_0)$ and $\rholo_U\ge\rholo(x_0)$ for every $x_0$ with $\dist(x_0,U)\le1/8$, in particular for $x_0\in U\cap J_j$ and for the points of $J_j^{(3)}$ within distance $Ca_W$ of $Q_W$ or $C\rthree$ of $S$. Consequently, for pieces of scale $\ell$ with disjoint traces on $J_j$ of $(d-2)$-measure at least $c\ell^{d-2}$,
+\[
+  \sum_U\frac{\rhoup_U^2}{\rholo_U}\,\ell^{d-2}\le C\int_{J_j}\frac{\rhoup^2}{\rholo}\,d\mathcal H^{d-2}<\infty
+\]
+by Assumption~\ref{ass:env}. The same holds along $J_j^{(3)}$ with $\ell^{d-3}$ and $\mathcal H^{d-3}$, because each portion of $J_j^{(3)}$ of measure $\rthree^{d-3}$ is within $C\rthree$ of a bounded number of sets $S$. Moreover $\beta(Q)\ge c\,\ell_i^d\rholo_Q$ for $Q\in\mathcal Q_i$, $\beta(S_Q)\ge c\,\rk^d\rholo_Q$ and $\beta(S)\ge c\,\rthree^d\rholo_S$.
+
+\begin{lemma}[Net imbalance of a source region]\label{lem:piece}
+Let $U$ be a source region at scale $\ell$ ($U=Q^{\src}$ at level $\ell_i=\ell$, or $U=S^{\src}$ with $\ell=\rthree$). Then
+\[
+  |\alpha(U)-\beta(U\cap L)|\le C\rhoup_U\,\ell^{d-2}\Bigl[\frac{\mathcal H^{d-1}(\partial L\cap U)}{\ell^{d-2}}\cdot\frac{\log k}{k}+\frac1k\Bigr]\le\frac{C\rhoup_U\,\ell^{d-2}}{k}.
+\]
+\end{lemma}
+\begin{proof}
+By Lemma~\ref{lem:sand}, $\alpha(U)=\E\mu(U\cap L_j(\gh^B))$ up to $C\eps_k\mathcal H^{d-1}(\partial L\cap U)\rhoup_U+k^{-A}\mu(U)$; the error term $k^{-A}$ of the two-sided bound is additive at every point, hence of the form $k^{-A}\mu(U)$ after integration over $U$. Apply Lemma~\ref{lem:pop}(c) with $z_0=R_k$ on the event $\{|\dhat|+3\eps_k\le R_k/C\}$. By Lemma~\ref{lem:conc}(b) its complement has probability at most $k^{-A'}$ with $A'=cA_R^2/C^2$, which is as large as we wish when $A_R$ is large, and it contributes at most $\mu(U)k^{-A'}$.
+
+We bound the constants $P_U$ and $\Theta_U$ of Lemma~\ref{lem:pop}(c). For $|z|\le R_k$ the indicator $\sigma\mapsto\1_U(\sigma+z\nn)$ changes only across the parts of $\partial U$ that are not parallel to $\nn$. The lateral boundaries of $Q^{\src}$, and the boundaries made of whole fibres, are parallel to $\nn$. The outer boundary $\{\dist(\cdot,J_j)=\Ctube\rk\}$ of $N_2$ is not reached: if $\dist(\sigma,\partial F)\le C_t\rk$ and $|z|\le R_k$, the point $\sigma+z\nn$ is within $(C_t+1)\rk\le\Ctube\rk$ of $J_j$ and too close to the junction to lie in a fibre of the opposite face. What remains are the grid walls and $\partial N_3$. The grid walls cross each face at an angle bounded below (this is where the choice of the axes is used), so the set of $\sigma\in F\cap U$ with $\1_U(\sigma+z\nn)\ne\1_U(\sigma)$ is contained in strips of width $C|z|$ around sets of $(d-2)$-measure at most $C\ell^{d-2}$; for $\partial N_3$ we argue as follows. The function $\psi=\dist(\cdot,J_j^{(3)})$ is $1$-Lipschitz, so
+$\1_{N_3}(\sigma+z\nn)\ne\1_{N_3}(\sigma)$ forces $|\psi(\sigma)-\rthree|\le|z|$. Let $\Pi$ be the hyperplane of $F$. On $\Pi$, $\psi$ is the minimum of the finitely many functions
+$\dist(\cdot,G)$, $G$ a closed piece of $J_j^{(3)}$, each of which is $C^1$ outside $G$ with gradient
+$(\sigma-p)/|\sigma-p|$, $p$ the point of $G$ nearest to $\sigma$. Let $A$ be the affine hull of the face of $G$
+whose relative interior contains $p$; then $p$ is also the point of $A$ nearest to $\sigma$, so this gradient
+is that of $\dist(\cdot,A)$ at $\sigma$.
+If $A\subset\Pi$, the gradient of $\dist(\cdot,A)$ along $\Pi$ has norm $1$. If $A$ does not meet $\Pi$, then
+$\dist(\Pi,A)>\rthree+R_k$ for $k$ large and $A$ plays no role. Otherwise $A=A_0\oplus\R w$ with
+$A_0=A\cap\Pi$ and $w=\cos\vartheta\,e+\sin\vartheta\,\nn$, where $e\in\Pi$ is a unit vector orthogonal to
+$A_0$ and $\vartheta\in(0,\pi/2]$; writing $\sigma=\sigma_0+te+\xi$ with $\sigma_0\in A_0$ and $\xi\in\Pi$ orthogonal
+to $A_0$ and $e$, we have $\dist(\sigma,A)^2=|\xi|^2+t^2\sin^2\vartheta$, whose gradient along $\Pi$ has norm
+at least $\sin\vartheta$. There are finitely many such $A$, so the gradient of $\psi$ along $\Pi$ has norm at
+least $c>0$ almost everywhere on $\{|\psi-\rthree|\le|z|\}$, and by the coarea formula this set has
+$(d-1)$-measure at most $(2|z|/c)\sup_t\mathcal H^{d-2}(\{\psi=t\}\cap\Pi\cap V)\le C|z|\ell^{d-2}$ in a
+neighbourhood $V$ of $U$ of diameter $C\ell$. For the last inequality take for $V$ a ball of radius $C\ell$: the set $\{\psi=t\}\cap\Pi$ is contained in
+the union, over the pieces $G$, of the relative boundaries in $\Pi$ of the convex sets
+$\{\sigma\in\Pi:\dist(\sigma,G)\le t\}$ (or of these sets themselves when they have empty interior in
+$\Pi$), and the part of the boundary of a convex set inside $V$ has $(d-2)$-measure at most that of
+$\partial V\cap\Pi$. The integrand in the definition of $P_U$ vanishes unless $\dist(\sigma,U)\le R_k$, and there $\rhoup_{t_1}(\sigma)\le\rhoup_U$. Hence $P_U,\Theta_U\le C\ell^{d-2}\rhoup_U$, while $\mathcal H^{d-1}(\partial L\cap U)\le C\rk\ell^{d-2}$ for $Q^{\src}$ and $C\rthree^{d-1}$ for $S^{\src}$.
+
+The first-order term of the expansion is controlled by Lemma~\ref{lem:bias} and the second-order term by $\E|\dhat|^2\le C/k$. Finally $\mu(U)\le C\rhoup_U\ell^{d-2}\rk^2$ for $Q^{\src}$ and $\mu(U)\le C\rhoup_U\rthree^d$ for $S^{\src}$, so the two error terms $k^{-A}\mu(U)$ and $k^{-A'}\mu(U)$ are absorbed. The second inequality of the statement holds for $k$ large because $\rk\log k\to0$ and $\rthree\log k\to0$.
+\end{proof}
+
+\paragraph{Stages.}
+The source regions $\{\Fib_F\}$, $\{Q^{\src}\}$ (zeroth level), $\{S^{\src}\}$ and the far region partition $\R^d$ by Lemma~\ref{lem:cover}, and the targets $\{\Fib_F\cap L\}$, $\{S_Q\}$, $\{S\}$ and the far part of $L$ partition $L$. Costs add over this decomposition.
+\begin{itemize}[leftmargin=*]
+\item \emph{Far region.} The mismatch has mass at most $k^{-A}$ by Lemma~\ref{lem:cover}; by the Cauchy--Schwarz inequality and the fourth moment of $\mu$ the cost is at most $Ck^{-A/2}$. The target is $(1+h_{\mathrm{far}})\beta$ on the far part of $L$, with $|h_{\mathrm{far}}|\le Ck^{-A}$.
+\item \emph{Fibres.} On each fibre $\Fib(\sigma)$, $\sigma\in F^{\mathrm t}$, use the monotone coupling of Lemma~\ref{lem:fibre}(b) with $r=r(\sigma)$. The total cost is $\sum_F\int_{F^{\mathrm t}}\mathfrak c(\sigma)\,d\sigma$, and by Lemma~\ref{lem:fibre}(b), Assumption~\ref{ass:env} and dominated convergence $k^{3/2}\sum_F\int_{F^{\mathrm t}}\mathfrak c(\sigma)\,d\sigma\to\sum_{F\subset\partial L}\cstar s_F^3\int_F\rho\,d\sigma$. The target density is $\kappa_F(\sigma)\rho$ on $\Fib(\sigma)\cap L$; we put $h_{\mathrm{tent}}=\kappa_F(\sigma)-1$ on $\Fib(\sigma)\cap L$ and call it the \emph{tent part}.
+\item \emph{$N_2$.} Move $\alpha|_{Q^{\src}}$ onto $\kappa_Q\beta|_{S_Q}$, where $\kappa_Q:=\alpha(Q^{\src})/\beta(S_Q)$, and put $h_2=\sum_Q(\kappa_Q-1)\1_{S_Q}$. Distances are at most $C\rk$, and $\mu(N_2)\le C\rk^2$ because two-dimensional marginals of a log-concave measure are bounded. So the cost is $O(\rk^4)=O(\log^2k/k^2)$.
+\item \emph{$\mathcal N_3$.} Move $\alpha|_{S^{\src}}$ onto $\kappa_S\beta|_S$, where $\kappa_S:=\alpha(S^{\src})/\beta(S)$, leaving the common part in place, and put $h_3=\sum_S(\kappa_S-1)\1_S$. The moved mass is at most $\mu(\mathcal N_3\cap\{\dist(\cdot,\partial L)\le R_k\})+\sum_S|\alpha(S^{\src})-\beta(S)|+k^{-A}\le CR_k\rthree^2$ by Assumption~\ref{ass:env} on $(d-3)$-planes and Lemma~\ref{lem:piece}. Distances are at most $C\rthree$, so the cost is $O(\rthree^4R_k)=O(k^{-2}\sqrt{\log k})$.
+\end{itemize}
+The result is $\gamma=(1+h)\beta$ with $h=h_{\mathrm{tent}}+h_2+h_3+h_{\mathrm{far}}$, the four parts having disjoint supports.
+
+\paragraph{The $\Hm$ estimate.}
+We bound $\|h\beta\|_{\Hm(\beta)}$ after subtracting from each part its $\beta$-mean over $L$, a constant function on $L$; the four means add up to zero because $\gamma$ and $\beta$ have equal mass.
+\begin{itemize}[leftmargin=*]
+\item \emph{Tents.} By the global Poincar\'e inequality the squared norm is at most
+\[
+  C\sum_F\int_{F^{\mathrm t}}\frac{q_F^2}{r(\sigma)\rholo(\sigma)}\,d\sigma
+  \le C\Bigl(\frac{\log k}{k}\Bigr)^2\sum_F\int_{F^{\mathrm t}}
+  \frac{\rhoup^2}{\rholo\,\min\{\dist(\sigma,\partial F),\bar r\}}\,d\sigma .
+\]
+The level sets $\{\dist(\sigma,\partial F)=t\}$ lie in finitely many $(d-2)$-planes parallel to the pieces of $\partial F$. By the coarea formula and Assumption~\ref{ass:env} the last integral is at most
+\[
+  C\int_{C_t\rk}^1\frac{dt}{t}\,\sup_P\int_P\frac{\rhoup^2}{\rholo}+C=O(\log(1/\rk)),
+\]
+so this term is $O(\log^3k/k^2)$.
+\item \emph{$N_2$.} Apply Lemma~\ref{lem:multi} with the families above. By Lemma~\ref{lem:piece}, a piece $Q$ of scale $\ell$ has $|f(Q)|\le C\rhoup_Q\ell^{d-2}/k$ and contributes $\diam(Q)^2f(Q)^2/\beta(Q)\le C(\rhoup_Q^2/\rholo_Q)\,\ell^{d-2}k^{-2}$; summing with the weight bound above, the zeroth term and each dyadic level contribute $O(k^{-2})$ to the squared norm, and there are $O(\log k)$ levels. The passage to $Q_W$ contributes
+\[
+  Ck^{-2}\sum_W\frac{\rhoup_W^2}{\rholo_W}\,a_W^{d-2}=O(k^{-2}),
+\]
+where $\rhoup_W,\rholo_W$ are the weights of $Q_W$, and the last passage contributes
+\[
+  Ck^{-2}\sum_W\frac{\rhoup_W^2}{\rholo_W}\,a_W^{d-4}.
+\]
+The weighted number of Whitney cubes of side $a<a_0$ is at most $Ca^{-(d-3)}\int_{J_j^{(3)}}\rhoup^2/\rholo\,d\mathcal H^{d-3}$, and the cubes of side $a_0$ have finite weighted area, so this is $O(k^{-2}\rthree^{-1})=O(k^{-13/8})$. The norm is therefore $O(\log k/k+k^{-13/16})$.
+\item \emph{$\mathcal N_3$.} One application of the global Poincar\'e inequality suffices: by Lemma~\ref{lem:piece},
+\[
+  \sum_S\frac{f(S)^2}{\beta(S)}\le Ck^{-2}\rthree^{d-4}\sum_S\frac{\rhoup_S^2}{\rholo_S}\le Ck^{-2}\rthree^{-1}\int_{J_j^{(3)}}\frac{\rhoup^2}{\rholo}\,d\mathcal H^{d-3}.
+\]
+\item \emph{Far part.} This part contributes $O(k^{-A})$.
+\end{itemize}
+Hence $W_2(\gamma,\beta)=O(k^{-13/16})=o(k^{-3/4})$. The choice of $\rthree$ must satisfy $\sqrt{\log k/k}\ll\rthree\ll k^{-1/4}\log^{-1/8}k$, and $\rthree=k^{-3/8}$ does.
+
+\begin{proof}[Proof of Theorem~\ref{thm:main}(b)]
+By the stages above, $W_2(\alpha_j,\gamma)\le\bigl(\sum_{F\subset\partial L_j}\cstar s_F^3\int_F\rho\,d\sigma\bigr)^{1/2}k^{-3/4}(1+o(1))$, and $W_2(\gamma,\beta_j)=o(k^{-3/4})$. Squaring and summing over $j$, each face being counted twice, gives $\limsup_kk^{3/2}W_2^2(\pibar,\pistar)\le\sum_F2\cstar s_F^3\int_F\rho\,d\sigma=C_U$.
+\end{proof}
+
+\begin{remark}[Why the junctions need several scales]
+Near a codimension-two junction the net imbalance is of order $1/k$ per unit $(d-2)$-area. Redistributing it with a single Poincar\'e inequality costs exactly the order $k^{-3/2}$ and would change the constant; the dyadic argument costs $O(\log^2k/k^2)$. In codimension three and higher the tube is small enough for a single inequality.
+\end{remark}
+
+\section{Proofs of Theorem~\ref{thm:lb} and Proposition~\ref{prop:labels}}\label{sec:rest}
+\begin{proof}[Proof of Theorem~\ref{thm:lb}]
+The plan $\pistar$ is supported on the graph of $T$, so the mass of $\pibar$ at $(x,y_j)$ is sent either to a point of $L_j$, at cost at least $\dist(x,L_j)^2$, or to another label, at cost at least $\eta^2$. This proves $\mathrm{LB}_k\le W_2^2(\pibar,\pistar)$. For the limit, replace $p_j$ by $\tp_j^{\,\theta}$ with $\theta\in\{-3\eps_k,2\eps_k\}$ using Lemma~\ref{lem:sand}; the error is at most $\eta^2k^{-A}$. For $|\delta|\le t_0$, Lemma~\ref{lem:geo}(d) and Assumption~\ref{ass:env} give
+\[
+  \int_{L_j(g^\star+\delta)\setminus L_j}\min\{\dist(x,L_j)^2,\eta^2\}\,d\mu=\sum_l\Bigl(\int_{F_{jl}}\rho\,d\sigma\Bigr)\frac{(D_{jl})_+^3}{3}+O(|\delta|^4),
+\]
+with $D_{jl}=D_{jl}(g^\star+\delta)$, because on a prism $\dist(\sigma+z\nn_F,L_j)=z$, the nearest point of $L_j$ being $\sigma$. The event $\{|\dhat|>t_0\}$ contributes at most $\eta^2Ce^{-ck}$; the shift $\theta=O(\eps_k)$ changes $D_{jl}$ by $O(\log k/k)=o(k^{-1/2})$. The two sides of a face $F$ contribute $\E(D_F)_+^3$ and $\E(D_F)_-^3$, and Lemma~\ref{lem:bias} yields $k^{3/2}\mathrm{LB}_k\to\sum_F(\int_F\rho\,d\sigma)s_F^3\,\E|Z|^3/3=C_L$.
+\end{proof}
+\begin{proof}[Proof of Proposition~\ref{prop:labels}]
+The upper bound of Section~\ref{sec:upper} uses only label-preserving couplings, so $W_2^2(\pibar,\pistar)\le\sum_jW_2^2(\alpha_j,\beta_j)\le(C_U+o(1))k^{-3/2}$, and the certificate of Section~\ref{sec:lower} gives $W_2^2(\pibar,\pistar)\ge(C_U-o(1))k^{-3/2}$. Since $C_U>0$ the ratio converges to $1$.
+\end{proof}
+
+\section{Numerical results}\label{sec:num}
+In this section, we compare the constants of Section~\ref{sec:results} with simulations. The predictions for the stratified and for the asymmetric configurations were computed from the formulas of Section~\ref{sec:results} before the corresponding simulations were run. The one-dimensional values and the equilateral i.i.d.\ values had been measured before the predictions were computed; for these the comparison in the table is retrospective. Batches are solved exactly: for three labels the optimal assignment is found by bisection on one dual weight with an exact threshold for the second, and optimality of every batch is verified by complementary slackness. The results are given in Table~\ref{tab:num}.
+
+\begin{table}[ht]\centering\small
+\begin{tabular}{llcc}
+\toprule
+Configuration & Quantity & Predicted & Measured\\
+\midrule
+$d=1$, $\mu=N(0,1)$, atoms $\pm1$ & $k^{3/2}\mathrm{LB}_k\to C_L$ & 1.1816 & 1.182 ($k=4096$)\\
+ & $k^{3/2}\sum_jW_2^2(\alpha_j,\beta_j)\to C_U$ & 1.6711 & 1.671 ($k=4096$)\\
+$d=2$, equilateral, i.i.d. & $C_L$ & 2.287 & $2.337\pm0.025$ ($k=4096$)\\
+$d=2$, equilateral, stratified & $C_L$ & 0.809 & $0.808\pm0.009$ ($k=4098$)\\
+$d=2$, asymmetric, i.i.d. & $C_L$ & 2.315 & $2.323\pm0.025$ ($k=4096$)\\
+$d=2$, asymmetric, stratified & $C_L$ & 0.819 & $0.815\pm0.009$ ($k=4100$)\\
+\bottomrule
+\end{tabular}
+\caption{Predicted and measured constants; for $d=2$ the measured quantity is $k^{3/2}\mathrm{LB}_k$ at the largest $k$, with its standard error. $d=1$: exact binomial sums; the second row uses a quantile grid of $2\times10^4$ points and is the cost of the label-wise quantile coupling, which is optimal among label-preserving couplings and is an upper bound for $W_2^2(\pibar,\pistar)$. $d=2$: $2\times10^4$ batches per $k$; $\mu=N(0,I_2)$. The equilateral configuration has three atoms on the circle of radius $1$ at angles $90^\circ$, $210^\circ$, $330^\circ$ with equal weights; the asymmetric configuration has atoms $(0,1.2)$, $(-1,-0.3)$, $(0.8,-0.6)$ with weights $(0.5,0.3,0.2)$. Fitted exponents of $\mathrm{LB}_k$ over the three largest $k$ lie between $-1.508$ and $-1.492$.}
+\label{tab:num}
+\end{table}
+
+One can see that in dimension one the first row agrees with $C_L$ to the four digits shown. The second row is the label-preserving cost $\sum_jW_2^2(\alpha_j,\beta_j)$, an upper bound for $W_2^2(\pibar,\pistar)$. Its agreement with $C_U$ checks the fibre constant $\cstar$ and the covariance $\Gamma$. On their own, the two rows only bracket $k^{3/2}W_2^2(\pibar,\pistar)$ between $1.182$ and $1.671$ at $k=4096$; the lower end is improved below.
+
+In dimension two the simulations test $C_L$ and the factor $2^{-3/2}$ of Corollary~\ref{cor:strat}, including in a configuration without symmetry, where the bias and the gradient of the density across faces do not vanish by symmetry. The equilateral i.i.d.\ value exceeds the prediction by $2.2\%$ (two standard errors) at $k=4096$; at $k=1024$ the measured value is $2.343\pm0.026$, also about two standard errors above. An independent run with $4\times10^4$ batches per $k$ gave $2.323\pm0.018$, $2.303\pm0.018$ and $2.285\pm0.018$ at $k=1024$, $4096$ and $16384$. The value at $k=4096$ is within $0.7\%$ of the prediction, and, in accordance with a decision rule fixed before that run, we attribute the earlier excess at $k=4096$ to sampling error. The value at $k=1024$ was high in both runs, which is also compatible with a small positive finite-$k$ correction that decays with $k$; the present runs do not discriminate between the two explanations. The ratio of the stratified to the i.i.d.\ measured value in the equilateral configuration is $0.8076/2.337=0.346$, compared with the predicted value $2^{-3/2}\approx0.354$. Figure~\ref{fig:num} displays these results together with those of Table~\ref{tab:dual} below.
+
+\begin{figure}[t]\centering
+\includegraphics[width=\linewidth]{figs/fig_numerics.pdf}
+\caption{Simulation results in dimension two (and, in (c), dimension one). (a): $\mathrm{LB}_k$ in the equilateral i.i.d.\ configuration for $k=16,\dots,16384$ (first run; the point at $k=16384$ is from the second run) and the line $C_Lk^{-3/2}$, which has no fitted parameter; the grey lines have slopes $-1/2$ and $-2$. (b): $k^{3/2}\mathrm{LB}_k$ divided by the predicted $C_L$ for the four configurations of Table~\ref{tab:num} and for the second equilateral run; error bars show two standard errors, and points with nearly equal $k$ are shifted horizontally for legibility. (c): the dual certificate of Table~\ref{tab:dual} divided by $C_U$; it is a lower bound for $k^{3/2}W_2^2(\pibar,\pistar)/C_U$. In dimension two it crosses the level $C_L/C_U=1/\sqrt2$ between $k=1024$ and $k=4096$ and follows the predicted values (dashed line); error bars show two standard errors.}
+\label{fig:num}
+\end{figure}
+
+\paragraph{A numerical lower bound from the dual certificate.}
+Note that the quantities in Table~\ref{tab:num} do not test Theorem~\ref{thm:main}(a). In order to test it, we evaluate the certificate of Section~\ref{sec:lower} at finite $k$. For any admissible potentials the dual value is a lower bound for $W_2^2(\pibar,\pistar)$ at every $k$, by weak duality; the only numerical errors are the Monte Carlo error and the quadrature error. We use the potentials of the proof of Theorem~\ref{thm:main}(a) with $K=3s_F$ in the notation of Lemma~\ref{lem:1d} (truncation at three standard deviations of the limiting profile) and, in dimension two, the cut-off $\{\dist(\sigma,\partial F)\ge1.8\,K/\sqrt k\}$ on each face, which keeps the supports attached to the two faces of a cell disjoint. For the conjugate term we use $k^{-1}\bar\psi_K(\sqrt k\,z_F)$ on $\{\dist(\sigma,\partial F)\ge(1.8\,K-C_K^{1/2})/\sqrt k\}$ and zero elsewhere, which is at most $\varphi_F^c$. The term $\int\varphi_j\,d\alpha_j$ is estimated from the simulated batches and the term with the conjugate potential is computed by quadrature over a superset of $L_j$, which can only lower the value. The design of the computation, the predicted values and the acceptance criteria were fixed before the runs. The predicted values assume the limiting Gaussian profile and account for the truncation and for the cut-off. The values in Table~\ref{tab:dual} differ from the output of the original script, which was fixed before the runs, by a correction of the quadrature that was made after the runs and is described at the end of this section.
+
+\begin{table}[ht]\centering\small
+\begin{tabular}{llccc}
+\toprule
+Configuration & $k$ & Measured & Predicted & Reference\\
+\midrule
+$d=1$, atoms $\pm1$ & 256 & 1.6494 & & $C_L=1.1816$\\
+ & 1024 & 1.6507 & & $C_U=1.6711$\\
+ & 4096 & 1.6510 & 1.6512 & upper bound $1.671$\\
+$d=2$, equilateral, i.i.d. & 1024 & $1.926\pm0.017$ & 1.892 & $C_L=2.287$\\
+ & 4096 & $2.548\pm0.020$ & 2.535 & $C_U=3.234$\\
+ & 16384 & $2.868\pm0.022$ & 2.865 & \\
+\bottomrule
+\end{tabular}
+\caption{Dual certificate multiplied by $k^{3/2}$: a lower bound for $k^{3/2}W_2^2(\pibar,\pistar)$. $d=1$: exact binomial sums on a quantile grid of $4\times10^4$ points; the prediction is the limiting value $2\rho(0)v_K(s_F)$ with $s_F=\sqrt\pi$ and $K=3s_F$, and the upper bound is the label-preserving cost of Table~\ref{tab:num} at $k=4096$. $d=2$: $4\times10^4$ batches per $k$, standard errors of the Monte Carlo term; the predictions are computed at the same $k$, as described in the text. With truncation at $3s_F$ the certificate tends to $0.988\,C_U$ as $k\to\infty$. Measured and predicted values are those obtained with the corrected quadrature (see the text); the Monte Carlo term is that of the original runs.}
+\label{tab:dual}
+\end{table}
+
+In dimension one the certificate and the label-preserving cost confine $k^{3/2}W_2^2(\pibar,\pistar)$ to $[1.651,1.671]$ at $k=4096$, an interval of relative width $1.2\%$ that lies well above $C_L$. The limiting value of the truncated certificate is $1.6512=0.988\,C_U$, so nearly all of this gap is the loss due to the truncation at $3s_F$. In dimension two the certificate at $k=16384$ minus two standard errors is $2.824=1.235\,C_L$; it exceeds $C_L$ by more than $23\%$, so at this batch size the distance is larger than the limit of the mislabelling functional at the two-standard-error level. The certificate equals $0.887\,C_U$ there, while with the truncation used it tends to $0.988\,C_U$ as $k\to\infty$; most of the remaining gap comes from the cut-off near the junction, whose width decreases like $k^{-1/2}$, and it is reproduced by the prediction. The ratio of the Monte Carlo term to its prediction is $1.0023$ at $k=4096$ and $1.0005$ at $k=16384$. No upper bound for $W_2^2(\pibar,\pistar)$ was computed in dimension two, so the upper bound of Theorem~\ref{thm:main}(b) is not tested numerically there.
+
+The values in Table~\ref{tab:dual} are not the output of the original script. That script integrated the term with the conjugate potential by the midpoint rule over a grid in $\zeta$ that overshot $\zeta=0$ by $0.88$ of a grid step $h=2\times10^{-3}s_F$, which made its output $0.5$--$0.7\%$ too small: $1.6415$, $1.6428$, $1.6432$ in dimension one and $1.912$, $2.534$, $2.853$ in dimension two, with predictions $1.6433$ and $1.879$, $2.521$, $2.850$ affected in the same way. These numbers are still valid lower bounds, because the overshoot integrates a nonpositive function over a larger set. The overshoot was found when the script was checked after the runs; the deterministic terms of the measured and of the predicted values were then recomputed with a grid ending at $0$, while the Monte Carlo term is unchanged. The acceptance criteria fixed in advance are met by both sets of values. The conjugate potential itself is computed on the grid of step $h$ and interpolated linearly; the resulting relative error of the certificate, estimated in the same check, is about $2\times10^{-6}$.
+
+\section{Conclusion}\label{sec:disc}
+In this work, we have determined the exact asymptotic behaviour of the error of the expected batch plan in the semidiscrete case. The error decays as $k^{-3/2}$, faster than the available upper bound suggests, and its constant is governed by the amount of source mass near the faces of the Laguerre cells. In the i.i.d.\ scheme, half of the variance of the batch dual weights comes from the randomness of the label counts. When $k\nu\in\mathbb{Z}^M$, this part can be removed at no cost by stratified sampling.
+
+However, there still remain several limitations. The results are asymptotic and concern a finitely supported target and a smooth log-concave source satisfying Assumption~\ref{ass:env}. A model calculation suggests that the convergence of the constant can be slow when the bias of the weights is close to its upper bound $\log k/k$. Numerically, the lower bound of Theorem~\ref{thm:main}(a) is supported by the dual certificate in dimension one and in one two-dimensional configuration, where it reaches $0.887\,C_U$ at $k=16384$ (values recomputed after the original runs with a corrected quadrature; see Section~\ref{sec:num}); the upper bound of Theorem~\ref{thm:main}(b) is checked numerically only in dimension one, and no simulation was run for $d\ge3$. The joint dependence of the Euler integration error of the induced flow on the batch size and the number of integration steps, stated as open in \cite{boite2026}, is not addressed.
+
+Several questions are left for further study. The first is a continuous target, where no cell structure is available. The second is a non-asymptotic bound with explicit constants. Last but not least, the same question for the entropic minibatch plan is another interesting topic.
+
+\paragraph{Acknowledgments.} This research was supported by Hana Financial Group.
+
+\bibliographystyle{plain}
+\bibliography{refs}
+\end{document}
