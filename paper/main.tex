@@ -48,6 +48,7 @@
 \author{Jongha Jeon\thanks{Hana Institute of Technology, Hana TI, 127 Teheran-ro, Gangnam-gu, Seoul 06133, Republic of Korea. Email: \texttt{jongha.jeon@hanafn.com}}}
 \date{December 2026}
 
+\emergencystretch=3em
 \begin{document}
 \maketitle
 
@@ -322,7 +323,7 @@ The following bounds hold.
 \begin{proof}
 (a) The sets $G$ form a VC class, and the bound is the relative deviation inequality of \cite{cgm2013}.
 
-(b) Complementary slackness gives $\mu_k(\operatorname{int}L_j(\gh))\le n_j/k\le\mu_k(L_j(\gh))$. Almost surely at most $M-1$ sample points lie on cell boundaries. Indeed, for each sample point that lies in exactly $r\ge2$ cells $L_{j_1}(\gh),\dots,L_{j_r}(\gh)$ draw the $r-1$ edges $\{j_1,j_2\},\dots,\{j_1,j_r\}$ on the vertex set $\{1,\dots,M\}$. The edges of one sample point form a star, so a simple cycle of this multigraph uses at most two edges of each sample point, with end labels $a_i\ne b_i$, and it involves at least two sample points. Summing the relations $|X_i-y_a|^2-|X_i-y_b|^2=\gh_a-\gh_b$ along the cycle eliminates $\gh$ and leaves $\sum_i2\langle X_i,y_{b_i}-y_{a_i}\rangle=\mathrm{const}$, the sum running over the sample points of the cycle, with all $y_{b_i}-y_{a_i}\ne0$. For a given cycle this event has probability zero, because at least one of its points is random and has a density given the others (also when one point is the fixed $x$), and there are finitely many possible cycles. Hence the multigraph is almost surely a forest; it has at most $M-1$ edges, and at most $M-1$ sample points lie on cell boundaries. Consequently $|m(\gh)-\nu|\le|n/k-\nu|+\sup_g|(\mu_k-\mu)(L(g))|+C/k$. The right-hand side is controlled by Hoeffding's and McDiarmid's inequalities and by $\E\sup_g|(\mu_k-\mu)(L_j(g))|\le Ck^{-1/2}$ for the VC class of cells; which accounts for the restriction $t\ge C/\sqrt k$. The tail bounds now follow from Lemma~\ref{lem:pop}(b).
+(b) Complementary slackness gives $\mu_k(\operatorname{int}L_j(\gh))\le n_j/k\le\mu_k(L_j(\gh))$. Almost surely at most $M-1$ sample points lie on cell boundaries. Indeed, for each sample point that lies in exactly $r\ge2$ cells $L_{j_1}(\gh),\dots,L_{j_r}(\gh)$ draw the $r-1$ edges $\{j_1,j_2\},\dots,\{j_1,j_r\}$ on the vertex set $\{1,\dots,M\}$. The edges of one sample point form a star, so a simple cycle of this multigraph uses at most two edges of each sample point, with end labels $a_i\ne b_i$, and it involves at least two sample points. Summing the relations $|X_i-y_a|^2-|X_i-y_b|^2=\gh_a-\gh_b$ along the cycle eliminates $\gh$ and leaves $\sum_i2\langle X_i,y_{b_i}-y_{a_i}\rangle=\mathrm{const}$, the sum running over the sample points of the cycle, with all $y_{b_i}-y_{a_i}\ne0$. For a given cycle this event has probability zero, because at least one of its points is random and has a density given the others (also when one point is the fixed $x$), and there are finitely many possible cycles. Hence the multigraph is almost surely a forest; it has at most $M-1$ edges, and at most $M-1$ sample points lie on cell boundaries. Consequently $|m(\gh)-\nu|\le|n/k-\nu|+\sup_g|(\mu_k-\mu)(L(g))|+C/k$. The right-hand side is controlled by Hoeffding's and McDiarmid's inequalities and by $\E\sup_g|(\mu_k-\mu)(L_j(g))|\le Ck^{-1/2}$ for the VC class of cells, which accounts for the restriction $t\ge C/\sqrt k$. The tail bounds now follow from Lemma~\ref{lem:pop}(b).
 
 For the moments we show $|\gh|\le C(1+\max_i|X_i|)$. If $n_j,n_l>0$, a point $X_a$ assigned to $j$ and a point $X_b$ assigned to $l$ give $|\gh_j-\gh_l|\le\max_{i}\bigl||X_i-y_j|^2-|X_i-y_l|^2\bigr|\le C(1+\max_i|X_i|)$. If $n_j=0$ the set of maximisers is unbounded in the direction $-e_j$; lowering $g_j$ only as far as needed gives a maximiser with $|g|\le C(1+\max_i|X_i|)$, and the least-norm element is no larger. Since $\mu$ has moments of all orders, this controls the moments of $\dhat$ on the exceptional event, by the Cauchy--Schwarz inequality and $\P(|\dhat|>t_0)\le Ce^{-ck}$. Note that moment bounds are needed only for $\gh^B$.
 \end{proof}
@@ -555,7 +556,11 @@ where $\rhoup_W,\rholo_W$ are the weights of $Q_W$, and the final transition to 
 \[
   Ck^{-2}\sum_W\frac{\rhoup_W^2}{\rholo_W}\,a_W^{d-4}.
 \]
-The weighted number of Whitney cubes of side length $a<a_0$ is at most $Ca^{-(d-3)}\int_{J_j^{(3)}}\rhoup^2/\rholo\,d\mathcal H^{d-3}$, and the cubes of side length $a_0$ have finite weighted area, so this is $O(k^{-2}\rthree^{-1})=O(k^{-13/8})$. The norm is therefore $O(\log k/k+k^{-13/16})$.
+The weighted number of Whitney cubes of side length $a<a_0$ is at most
+\[
+  Ca^{-(d-3)}\int_{J_j^{(3)}}\rhoup^2/\rholo\,d\mathcal H^{d-3},
+\]
+and the cubes of side length $a_0$ have finite weighted area, so this is $O(k^{-2}\rthree^{-1})=O(k^{-13/8})$. The norm is therefore $O(\log k/k+k^{-13/16})$.
 \item \emph{$\mathcal N_3$.} One application of the global Poincar\'e inequality suffices: by Lemma~\ref{lem:piece},
 \[
   \sum_S\frac{f(S)^2}{\beta(S)}\le Ck^{-2}\rthree^{d-4}\sum_S\frac{\rhoup_S^2}{\rholo_S}\le Ck^{-2}\rthree^{-1}\int_{J_j^{(3)}}\frac{\rhoup^2}{\rholo}\,d\mathcal H^{d-3}.
@@ -565,7 +570,11 @@ The weighted number of Whitney cubes of side length $a<a_0$ is at most $Ca^{-(d-
 Hence $W_2(\gamma,\beta)=O(k^{-13/16})=o(k^{-3/4})$. The scale $\rthree$ must satisfy $\sqrt{\log k/k}\ll\rthree\ll k^{-1/4}\log^{-1/8}k$, a condition met by $\rthree=k^{-3/8}$.
 
 \begin{proof}[Proof of Theorem~\ref{thm:main}(b)]
-By the construction above, $W_2(\alpha_j,\gamma)\le\bigl(\sum_{F\subset\partial L_j}\cstar s_F^3\int_F\rho\,d\sigma\bigr)^{1/2}k^{-3/4}(1+o(1))$, and $W_2(\gamma,\beta_j)=o(k^{-3/4})$. Squaring and summing over $j$, each face being counted twice, gives $\limsup_kk^{3/2}W_2^2(\pibar,\pistar)\le\sum_F2\cstar s_F^3\int_F\rho\,d\sigma=C_U$.
+By the construction above,
+\[
+W_2(\alpha_j,\gamma)\le\Bigl(\sum_{F\subset\partial L_j}\cstar s_F^3\int_F\rho\,d\sigma\Bigr)^{1/2}k^{-3/4}(1+o(1)),
+\]
+and $W_2(\gamma,\beta_j)=o(k^{-3/4})$. Squaring and summing over $j$, each face being counted twice, gives $\limsup_kk^{3/2}W_2^2(\pibar,\pistar)\le\sum_F2\cstar s_F^3\int_F\rho\,d\sigma=C_U$.
 \end{proof}
 
 \begin{remark}[Role of the multiscale decomposition near junctions]
